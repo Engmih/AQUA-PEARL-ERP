@@ -1594,6 +1594,26 @@ table.cfExpTbl tbody td:first-child,
 table.cfExpTbl tbody th:first-child{position:sticky;inset-inline-start:0;z-index:2;
   background:#fff;box-shadow:1px 0 0 0 var(--line),-1px 0 0 0 var(--line)}
 table.cfExpTbl tbody tr:last-child td:first-child{background:#FBF3D9}
+
+/* ===== v62.16: الجدول الزمني — تثبيت أول 3 أعمدة + شريط سكرول فوق ===== */
+table.schTbl thead th{position:sticky;top:0;z-index:4;
+  background:var(--navy,#122B45)!important;color:#fff!important}
+table.schTbl .schStick{position:sticky;z-index:2;background:#fff}
+table.schTbl thead th.schStick{z-index:6}
+table.schTbl .schStick.s1{inset-inline-start:0}
+table.schTbl .schStick.s2{inset-inline-start:215px}
+table.schTbl .schStick.s3{inset-inline-start:303px;
+  box-shadow:2px 0 0 0 var(--line),-2px 0 0 0 var(--line)}
+/* الصف الملوّن لازم يغطّى اللى بيعدّى تحته */
+table.schTbl tr.schI .schStick{background:#fff}
+table.schTbl tr.schI:nth-child(even) .schStick{background:#FAFCFE}
+/* الشريط اللى فوق: نفس عرض الجدول، بيتزامن معاه فى الاتجاهين */
+.schTopBar{overflow-x:auto;overflow-y:hidden;height:14px;margin-bottom:4px;
+  border:1px solid var(--line);border-radius:8px;background:#F7F9FC}
+.schTopBar::-webkit-scrollbar{height:12px}
+.schTopBar::-webkit-scrollbar-thumb{background:#AFC2D6;border-radius:8px}
+@media print{ .schTopBar{display:none!important}
+  table.schTbl .schStick{position:static!important} }
 table.cfExpTbl thead th:first-child{z-index:4;inset-inline-start:0;position:sticky}
 
 /* v61.19: خانة الحالة — الكلمة ثم الرقم بين قوسين على الكمبيوتر */
@@ -1902,6 +1922,9 @@ table.tbl td.bpChk input[type=checkbox]{width:auto!important;transform:scale(1.2
   table.cfExpTbl input{width:78px!important;min-width:0!important;padding:3px 4px!important;
     font-size:11.5px!important;text-align:center}
   table.cfExpTbl tbody td:first-child input{width:104px!important}
+  /* v62.16: على الموبايل الجدول كارت، فالتثبيت والشريط مالهمش لازمة */
+  table.schTbl .schStick{position:static!important}
+  .schTopBar{display:none!important}
   .expWrap{overflow:auto!important;max-height:62vh!important;border:1px solid var(--line)!important;
     background:#fff!important}
 
@@ -5343,7 +5366,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.15';
+const APP_VER  = 'v62.16';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -7455,7 +7478,8 @@ function renderSettings(){
       <label class="btn ghost" style="cursor:pointer">⬆️ استيراد نسخة احتياطية <input type="file" id="stRestore" accept=".json,application/json" style="display:none"></label>
       <button class="btn red" onclick="resetAll()">🗑️ إعادة ضبط النظام</button>
       <button class="btn aqua" onclick="exportPortable()">🧷 حفظ نسخة محمولة (البيانات داخل الملف)</button>
-      <button class="btn ghost" onclick="pickBackupDir()">📁 مجلد حفظ النسخ${s.backupDirName?': '+esc(s.backupDirName):''}</button>
+      <button class="btn ghost" id="bkDirBtn" onclick="pickBackupDir()">📁 مجلد حفظ النسخ${s.backupDirName?': '+esc(s.backupDirName):''}</button>
+      <span id="bkDirState" class="gray-note" style="font-size:11.5px"></span>
     </div>
     ${backupStateHTML()}
     <details style="margin-top:8px"><summary class="gray-note" style="cursor:pointer">🔧 أدوات تشخيص المخزن</summary>
@@ -7467,6 +7491,27 @@ function renderSettings(){
     const f=e.target.files[0];if(!f)return;const r=new FileReader();
     r.onload=()=>{S().logoAqua=r.result;save();toast('تم حفظ الشعار','ok');};r.readAsDataURL(f);
   });
+  bkShowState();   /* v62.16: حالة مجلد النسخ الحقيقية، مش الاسم المحفوظ */
+}
+/* v62.16: الاسم فى الزرار بييجى من الإعدادات (وبتسافر مع السحابة والنسخ)،
+   لكن إذن المجلد نفسه بيعيش فى المتصفح ده وحده ومابيسافرش. فكان ممكن
+   تلاقى اسم مكتوب ومفيش مجلد فعلاً. دى بتفرجيك الحقيقة. */
+async function bkShowState(){
+  const el=document.getElementById('bkDirState'); if(!el)return;
+  let st; try{ st=await bkState(); }catch(e){ st={k:'none'}; }
+  const M={
+    unsupported:['#b45309','⚠️ المتصفح ده مابيدعمش الحفظ فى مجلد — النسخ هتنزل فى الداونلود'],
+    none       :['#b91c1c','✘ مفيش مجلد متخزّن — النسخ بتنزل فى الداونلود. دوس الزرار واختار مجلد'],
+    session    :['#b45309','⚠️ شغّال للجلسة دى بس — المتصفح رفض يفتكر المجلد، فلما تقفل البرنامج هتختاره تانى'],
+    ok         :['#15803d','✔ شغّال — النسخ اليدوية بتتحفظ فى المجلد']
+  };
+  const [col,txt]=M[st.k]||M.none;
+  let extra='';
+  if(st.k==='ok'&&st.perm!=='granted')
+    extra=' (المتصفح هيسألك إذن أول مرة فى كل جلسة — ده طبيعى)';
+  el.style.color=col;
+  el.textContent=txt+(st.name?' — '+st.name:'')+extra+
+    '  ·  النسخة اليومية التلقائية بتنزل فى الداونلود دايمًا، لأن المتصفح مابيسمحش لحاجة تشتغل لوحدها تكتب فى مجلداتك.';
 }
 /* ===================================================================
    v61.17 — رمز QR لتنزيل التطبيق
@@ -8698,7 +8743,8 @@ function exportBackup(){
   saveFileSmart('AquaPearl_Backup_'+APP_VER+'_'+todayISO()+'.json',blob).then(mode=>{
     DB.lastBackupAt=new Date().toISOString();save();
     checkBackupDue();
-    toast(mode==='dir'?'💾 حُفظت النسخة الاحتياطية في مجلد النسخ':'تم تنزيل النسخة الاحتياطية','ok');
+    toast(mode==='dir'?'💾 حُفظت النسخة الاحتياطية في مجلد النسخ'
+         :('⬇️ نزلت فى الداونلود — '+(AP_BK_LAST||'مفيش مجلد محدد')), mode==='dir'?'ok':'err');
   });
 }
 function buildPortableHTML(){
@@ -8737,7 +8783,8 @@ async function exportPortable(){
     const html=buildPortableHTML();
     const blob=new Blob([html],{type:'text/html'});
     saveFileSmart('Aqua Pearl ERP.html',blob).then(mode=>{
-      toast(mode==='dir'?'🧷 حُفظت النسخة المحمولة في مجلد النسخ':'🧷 تم حفظ النسخة المحمولة — البيانات مدمجة داخل الملف','ok');
+      toast(mode==='dir'?'🧷 حُفظت النسخة المحمولة في مجلد النسخ'
+           :('🧷 النسخة المحمولة نزلت فى الداونلود — '+(AP_BK_LAST||'مفيش مجلد محدد')),'ok');
     });
   }catch(e){console.error(e);toast('تعذر إنشاء النسخة المحمولة: '+e.message,'err');}
 }
@@ -13601,6 +13648,8 @@ const AP_GUIDE={
   ['❓ سؤال واحد دلوقتى','الأسئلة الستة اتقفلوا مؤقتًا وفضل «🤔 إنت مين؟» بس، لأنه هو اللى اتصوّرله فيديو. كل سؤال هيرجع يظهر أول ما يوصل فيديو إجابته — سطر واحد فى الكود وخلاص، والباقى مكتوب ومستنى جنبه. كده محدش بيدوس على سؤال ويلاقى رد فاضى.'],
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
+  ['🧰 الجدول الزمني — إضافات v62.16','أربع حاجات اتضافت للبوابة. «➕ بند رئيسى» بيعمل مجموعة جديدة باسم من عندك، وتقدر تغيّر اسمها بالقلم أو تمسحها وهى فاضية؛ وكل بند جنبه قايمة صغيرة تنقله لمجموعة تانية من غير ما تكتبه من أول. والشهور بقت مدى محفوظ له زرارين «◀ شهر» و«شهر ▶» تمدّ بيهم الفترة قدّام أو ورا، والشهر الفاضى بيظهر بخاناته جاهزة للكتابة — قبل كده الشهر اللى مفيهوش أرقام مكانش بيظهر خالص فمكانش فيه مكان تكتب فيه؛ والشهر اللى فيه أرقام مش بيتشال مهما ضغطت. و«📤 تصدير Excel» بيطلّع الجدول بنفس تنسيق ملف الاستيراد بالظبط، فتقدر تعدّل فى Excel وترجّعه تانى من غير أى تحويل. وأعمدة البند والعمارة وإجمالي البند بقت متثبّتة مع السكرول الأفقى، وشريط السكرول اتنقل فوق تحت سطر العناوين بدل آخر الجدول.'],
+  ['📁 مجلد حفظ النسخ بقى يقول الحقيقة','اسم المجلد بيتخزّن فى الإعدادات وبيسافر مع النسخ والسحابة، لكن إذن المجلد نفسه بيعيش فى المتصفح ده وحده ومابيسافرش ومابيتنقلش. فكان ممكن تلاقى الاسم مكتوب فى الإعدادات والنسخ بتنزل فى الداونلود من غير أى تفسير، لأن الكود كان بيبلع أى فشل بصمت. من v62.16: لو المتصفح رفض يفتكر المجلد بيتقالك بالنص وبسبب الرفض، والمجلد بيتمسك فى الذاكرة للجلسة الحالية فالنسخ اليدوية بتروح له برضه، والإعدادات بتعرض الحالة الحقيقية — شغّال، أو للجلسة دى بس، أو مفيش مجلد — ولما النسخة تنزل فى الداونلود الرسالة بتقول السبب. وحاجة مالهاش حل: النسخة اليومية التلقائية هتفضل تنزل فى الداونلود، لأن المتصفح مابيسمحش لحاجة تشتغل لوحدها من غير ضغطة منك تكتب فى مجلداتك.'],
   ['🗓️ الجدول الزمني — مصروفات التنفيذ المخططة','بوابة جديدة فى v62.15 بتحط فيها بنود مصروف التنفيذ شهر بشهر. البنود مجمّعة بنوع الشغل — الهيكل الخرسانى والمبانى والبياض والمرافق والتشطيبات والأسطح والمصاعد والأعمال العامة — وكل بند مكتوب عليه عمارته، والمجموعة بتتفتح وتتقفل بضغطة. بتستورد البنود مرة واحدة من ملف Excel بزرار «استيراد من Excel»، والملف لازم يكون فيه عمود «البند» وأعمدة شهور بأسماء زى «نوفمبر 2026»؛ بعد الاستيراد بتعدّل أى رقم من جوّه النظام عادى. مجموع كل شهر بيروح على طول لمنحنى المصروفات فى «التدفقات النقدية»، والبنود كلها بتبان كمان فى جدول المصروفات الشهري تحت بنودك اليدوية. وفيه مفتاح «يحتسب فى المنحنى» تقفل بيه الجدول كله من غير ما تمسح حاجة. مهم: ده تخطيط نقدى بحت — بيتخزّن لوحده ومابيأثرش على حسابات الشركاء ولا أرصدة البنوك ولا الزكاة ولا أى عقد بيع.'],
   ['🧾 اسم ملف الإيصال بقى يعرّف نفسه','الإيصال بيخرج بطريقتين: طباعة/حفظ PDF، وإرسال على واتساب. الاتنين كان ليهم اسمان مختلفان، والواتساب كان بيطلّع «Receipt TR-000412» من غير اسم العميل ولا الوحدة ولا التاريخ — فالملفات على تليفون المحصّل مكانش ليها معنى ولا كانت بتترتّب. من v62.14 الاتنين بياخدوا نفس الاسم: «إيصال تحصيل — اسم العميل — B12-201 — 15-11-2026 — TR-000412»، والكلمة الأولى بتتغيّر حسب النوع: إيصال غرامة تأخير أو إيصال دفعة استلام.'],
   ['🏢 مخططات عمارة 8 للأدوار المتكررة','صفحات B08 فى ملف التشطيب الكامل مكتوب عليها FIRST FLOOR، بس اتسجلت فى الخريطة على إنها الدور الأرضى وحده، فأى وحدة فى الدور الأول أو فوقه مكانتش بتلاقى مخططها — مع إن B11 نفسها متسجلة صح على الوضعين. اتظبطت فى v62.14، فـ١١ وحدة فى B08 بقى ليها مخطط (الإجمالى من ١٩١ لـ٢٠٢ وحدة). فاضل فى B08 نماذج ٢ و٣ و٥، وفى B11 نماذج ٢ و٧ و١٠ — دول صفحاتهم مش موجودة فى ملف الـPDF أصلاً، فمحتاجة ترفع نسخة فيها الصفحات دى عشان تظهر.'],
@@ -19500,27 +19549,65 @@ function fsIdbOpen(){return new Promise((res,rej)=>{const r=indexedDB.open('aqua
   r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 function fsIdbSet(k,v){return fsIdbOpen().then(db=>new Promise((res,rej)=>{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);}));}
 function fsIdbGet(k){return fsIdbOpen().then(db=>new Promise((res,rej)=>{const tx=db.transaction('kv','readonly');const q=tx.objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);}));}
+/* v62.16: المجلد كان بيتخزّن فى ذاكرة المتصفح وبس. لو التخزين ده فشل
+   (والمتصفح بيفشّله أحيانًا من غير سبب ظاهر) كان الكود يبلع الخطأ بصمت:
+   الاسم يفضل مكتوب فى الإعدادات، والنسخ تنزل فى الداونلود، ومفيش أى تفسير.
+   دلوقتى: الخطأ بيتقال بالاسم، والمجلد بيتمسك فى الذاكرة للجلسة الحالية
+   حتى لو التخزين الدائم رفض، والإعدادات بتعرض الحالة الحقيقية. */
+let AP_BK_DIR=null;            /* نسخة الجلسة — بتعيش لحد ما تقفل الصفحة */
+let AP_BK_LAST='';             /* آخر سبب للنزول فى الداونلود */
+async function bkGetHandle(){
+  if(AP_BK_DIR) return AP_BK_DIR;
+  try{ const h=await fsIdbGet('bkDir'); if(h){ AP_BK_DIR=h; return h; } }catch(e){}
+  return null;
+}
+async function bkState(){
+  if(!window.showDirectoryPicker) return {k:'unsupported'};
+  let h=null,persisted=false;
+  try{ h=await fsIdbGet('bkDir'); persisted=!!h; }catch(e){}
+  if(!h) h=AP_BK_DIR;
+  if(!h) return {k:'none'};
+  let perm='prompt';
+  try{ perm=await h.queryPermission({mode:'readwrite'}); }catch(e){}
+  return {k:persisted?'ok':'session', name:h.name, perm:perm};
+}
 async function pickBackupDir(){
   if(!window.showDirectoryPicker){toast('المتصفح لا يدعم اختيار المجلد — استخدم كروم أو إيدج','err');return;}
-  try{
-    const h=await window.showDirectoryPicker({mode:'readwrite'});
-    await fsIdbSet('bkDir',h);
-    S().backupDirName=h.name;save();
-    toast('📁 سيتم حفظ النسخ في مجلد: '+h.name,'ok');
-    if(typeof currentScreen!=='undefined'&&currentScreen==='settings')renderSettings();
-  }catch(e){/* أُلغي الاختيار */}
+  let h;
+  try{ h=await window.showDirectoryPicker({mode:'readwrite'}); }
+  catch(e){
+    if(e&&e.name==='AbortError'){ /* المستخدم قفل النافذة */ return; }
+    toast('تعذر فتح اختيار المجلد: '+((e&&e.name)||'خطأ')+' — '+((e&&e.message)||''),'err'); return;
+  }
+  AP_BK_DIR=h;                                   /* الجلسة دى مضمونة على كل حال */
+  S().backupDirName=h.name; save();
+  let stored=false, why='';
+  try{ await fsIdbSet('bkDir',h); stored=!!(await fsIdbGet('bkDir')); }
+  catch(e){ why=((e&&e.name)||'خطأ')+' — '+((e&&e.message)||''); }
+  if(stored) toast('📁 تمام — النسخ هتتحفظ فى مجلد: '+h.name,'ok');
+  else toast('⚠️ المتصفح رفض يفتكر المجلد'+(why?' ('+why+')':'')+
+             ' — النسخ هتروح لـ«'+h.name+'» دلوقتى، وتختار تانى بعد ما تقفل البرنامج','err');
+  if(typeof currentScreen!=='undefined'&&currentScreen==='settings')renderSettings();
 }
 async function saveFileSmart(name,blob){
+  AP_BK_LAST='';
   try{
-    if(!window.showDirectoryPicker)throw 0;
-    const h=await fsIdbGet('bkDir');if(!h)throw 0;
+    if(!window.showDirectoryPicker){ AP_BK_LAST='المتصفح مابيدعمش الحفظ فى مجلد'; throw 0; }
+    const h=await bkGetHandle();
+    if(!h){ AP_BK_LAST='مفيش مجلد متخزّن — اختار مجلد النسخ من الإعدادات'; throw 0; }
     let perm=await h.queryPermission({mode:'readwrite'});
-    if(perm!=='granted')perm=await h.requestPermission({mode:'readwrite'});
-    if(perm!=='granted')throw 0;
+    if(perm!=='granted'){
+      try{ perm=await h.requestPermission({mode:'readwrite'}); }catch(e){ perm='prompt'; }
+    }
+    if(perm!=='granted'){
+      AP_BK_LAST='المتصفح سحب الإذن عن المجلد — افتح الإعدادات واختاره تانى';
+      throw 0;
+    }
     const fh=await h.getFileHandle(name,{create:true});
     const w=await fh.createWritable();await w.write(blob);await w.close();
     return 'dir';
   }catch(e){
+    if(!AP_BK_LAST) AP_BK_LAST=((e&&e.name)||'خطأ')+(e&&e.message?' — '+e.message:'');
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     return 'download';
@@ -19916,11 +20003,51 @@ function schItemTotal(it){
   return Object.keys(m).reduce((a,k)=>a+(Number(m[k])||0),0);
 }
 /* شهور الجدول = كل الشهور اللى فيها أرقام، مرتبة. مستقلة عن فترة التدفقات. */
-function schMonths(){
+function schYmAdd(ym,n){
+  let y=+ym.slice(0,4), m=+ym.slice(5,7)-1+n;
+  y+=Math.floor(m/12); m=((m%12)+12)%12;
+  return y+'-'+String(m+1).padStart(2,'0');
+}
+function schYmLabel(ym){ return CF_MN[(+ym.slice(5,7))-1]+' '+ym.slice(2,4); }
+/* v62.16: الشهور بقت مدى محفوظ (from→to) مش مجرد الشهور اللى فيها أرقام.
+   قبل كده الشهر الفاضى مكانش بيظهر خالص، فمكانش فيه خانة تكتب فيها،
+   ومكانش ينفع تمدّ الجدول لقدّام ولا تضيف شهر ناقص فى النص. */
+function schDataRange(){
   const set={};
   schCfg().items.forEach(it=>Object.keys(it.m||{}).forEach(k=>{ if(/^\d{4}-\d{2}$/.test(k)) set[k]=1; }));
   const ks=Object.keys(set).sort();
-  return ks.map(ym=>({ym,label:CF_MN[(+ym.slice(5,7))-1]+' '+ym.slice(2,4)}));
+  return ks.length?{from:ks[0],to:ks[ks.length-1]}:null;
+}
+function schRange(){
+  const c=schCfg(), d=schDataRange();
+  let from=c.from||(d&&d.from)||todayISO().slice(0,7);
+  let to  =c.to  ||(d&&d.to)  ||schYmAdd(from,11);
+  /* أى شهر فيه أرقام لازم يفضل ظاهر مهما كان المدى — مفيش رقم بيختفى */
+  if(d){ if(d.from<from)from=d.from; if(d.to>to)to=d.to; }
+  if(to<from) to=from;
+  return {from,to};
+}
+function schMonths(){
+  const r=schRange(), out=[]; let ym=r.from, guard=0;
+  while(ym<=r.to && guard++<240){ out.push({ym,label:schYmLabel(ym)}); ym=schYmAdd(ym,1); }
+  return out;
+}
+function schShiftRange(which,n){
+  const c=schCfg(), r=schRange();
+  if(which==='from'){
+    const v=schYmAdd(r.from,n);
+    const d=schDataRange();
+    if(n>0&&d&&v>d.from){ toast('مش هينفع — الشهر ده فيه أرقام','err'); return; }
+    if(v>r.to){ toast('مش هينفع — البداية هتعدّى النهاية','err'); return; }
+    c.from=v;
+  }else{
+    const v=schYmAdd(r.to,n);
+    const d=schDataRange();
+    if(n<0&&d&&v<d.to){ toast('مش هينفع — الشهر ده فيه أرقام','err'); return; }
+    if(v<r.from){ toast('مش هينفع — النهاية هتسبق البداية','err'); return; }
+    c.to=v;
+  }
+  save(); schRedraw();
 }
 function schMonthTotal(ym){
   const c=schCfg(); if(!c.on) return 0;
@@ -19935,10 +20062,43 @@ function schGroupTotal(g){
 }
 function schGrand(){ return schCfg().items.reduce((a,it)=>a+schItemTotal(it),0); }
 function schGroupsPresent(){
-  const have={}; schCfg().items.forEach(it=>have[it.grp]=1);
-  const out=SCH_GROUPS.filter(g=>have[g]); 
+  const c=schCfg();
+  const have={}; c.items.forEach(it=>have[it.grp]=1);
+  (c.extraGroups||[]).forEach(g=>have[g]=1);     /* v62.16: مجموعة جديدة تبان حتى وهى فاضية */
+  const out=SCH_GROUPS.filter(g=>have[g]);
+  (c.extraGroups||[]).forEach(g=>{ if(out.indexOf(g)<0) out.push(g); });
   Object.keys(have).forEach(g=>{ if(out.indexOf(g)<0) out.push(g); });
   return out;
+}
+function schAddGroup(){
+  const nm=(prompt('اسم البند الرئيسى الجديد:')||'').trim();
+  if(!nm) return;
+  const c=schCfg();
+  if(schGroupsPresent().indexOf(nm)>=0){ toast('فيه مجموعة بالاسم ده','err'); return; }
+  c.extraGroups=c.extraGroups||[]; c.extraGroups.push(nm);
+  c.open[nm]=true; save(); schRedraw();
+  toast('اتضافت «'+nm+'» — دوس «➕ بند» جوّاها','ok');
+}
+function schRenameGroup(g){
+  const nm=(prompt('الاسم الجديد للمجموعة:',g)||'').trim();
+  if(!nm||nm===g) return;
+  const c=schCfg();
+  if(schGroupsPresent().indexOf(nm)>=0){ toast('فيه مجموعة بالاسم ده','err'); return; }
+  c.items.forEach(it=>{ if(it.grp===g) it.grp=nm; });
+  c.extraGroups=(c.extraGroups||[]).map(x=>x===g?nm:x);
+  if(SCH_GROUPS.indexOf(g)<0 && (c.extraGroups||[]).indexOf(nm)<0){ c.extraGroups.push(nm); }
+  c.open[nm]=c.open[g]; delete c.open[g];
+  save(); schRedraw();
+}
+function schDelGroup(g){
+  const c=schCfg(), n=c.items.filter(x=>x.grp===g).length;
+  if(n){ toast('المجموعة فيها '+fmtN(n)+' بند — امسحهم أو انقلهم الأول','err'); return; }
+  c.extraGroups=(c.extraGroups||[]).filter(x=>x!==g); delete c.open[g];
+  save(); schRedraw();
+}
+function schMoveItem(id,g){
+  const it=schCfg().items.find(x=>x.id===id); if(!it||!g||it.grp===g) return;
+  it.grp=g; schCfg().open[g]=true; save(); schRedraw();
 }
 /* ---------- تحرير ---------- */
 function schSet(id,ym,v){
@@ -19999,9 +20159,14 @@ function schMonthKeyFromLabel(t){
   if(m) return m[1]+'-'+String(+m[2]).padStart(2,'0');
   m=s.match(/^(\d{1,2})\/(\d{4})$/);
   if(m) return m[2]+'-'+String(+m[1]).padStart(2,'0');
-  const y=s.match(/(20\d{2})/); if(!y) return null;
   const nm=s.replace(/[ـ]/g,'');
-  for(let i=0;i<12;i++){ if(nm.indexOf(CF_MN[i])>=0) return y[1]+'-'+String(i+1).padStart(2,'0'); }
+  let mi=-1;
+  for(let i=0;i<12;i++){ if(nm.indexOf(CF_MN[i])>=0){ mi=i; break; } }
+  if(mi<0) return null;
+  let y=s.match(/(20\d{2})/);                       /* سنة كاملة */
+  if(y) return y[1]+'-'+String(mi+1).padStart(2,'0');
+  y=s.match(/(\d{2})\s*$/);                          /* v62.16: «نوفمبر 26» كمان */
+  if(y) return '20'+y[1]+'-'+String(mi+1).padStart(2,'0');
   return null;
 }
 function schImportPick(){ const el=document.getElementById('schFile'); if(el) el.click(); }
@@ -20074,62 +20239,88 @@ function schApplyRows(rows){
 /* ---------- الرسم ---------- */
 function renderSchedule(){
   const el=$('#scr-schedule'); if(!el)return;
-  const c=schCfg(), months=schMonths(), groups=schGroupsPresent();
+  const c=schCfg(), months=schMonths(), groups=schGroupsPresent(), r=schRange();
   const adm=isAdmin();
   const head=months.map(m=>`<th>${m.label}</th>`).join('');
   const minW=Math.max(760,430+months.length*104);
+  const gopts=g=>groups.map(x=>`<option value="${esc(x)}"${x===g?' selected':''}>${esc(x)}</option>`).join('');
 
   let body='';
-  if(!c.items.length){
+  if(!c.items.length&&!groups.length){
     body=`<tr><td colspan="${months.length+4}" style="text-align:center;color:var(--muted);padding:26px">
-      لسه مفيش بنود — دوس «📥 استيراد من Excel» وحمّل ملف الجدول الزمني</td></tr>`;
+      لسه مفيش بنود — دوس «📥 استيراد من Excel» أو «➕ بند رئيسى»</td></tr>`;
   }else{
     groups.forEach(g=>{
       const gid=schGid(g), open=!!c.open[g];
       const its=c.items.filter(x=>x.grp===g);
       body+=`<tr class="schG" style="background:#EAF1F8">
-        <td style="text-align:right;white-space:nowrap">
+        <td class="schStick s1" style="text-align:right;white-space:nowrap;background:#EAF1F8">
           <button class="btn sm ghost no-print" style="padding:1px 9px;font-weight:800"
             onclick="event.stopPropagation();schToggle('${esc(g)}')">${open?'▼':'◀'} ${esc(g)}</button>
           <span class="print-only" style="display:none"><b>${esc(g)}</b></span>
-          <span class="gray-note">(${fmtN(its.length)})</span></td>
-        <td></td>
-        <td style="background:#DCE8F3"><b id="schGT_${gid}">${fmtN(schGroupTotal(g))}</b></td>
+          <span class="gray-note">(${fmtN(its.length)})</span>
+          ${adm?`<button class="btn sm ghost no-print" style="padding:0 6px" title="تغيير الاسم"
+            onclick="event.stopPropagation();schRenameGroup('${esc(g)}')">✏️</button>`:''}
+          ${adm&&!its.length?`<button class="btn sm ghost no-print" style="padding:0 6px" title="حذف المجموعة الفاضية"
+            onclick="event.stopPropagation();schDelGroup('${esc(g)}')">🗑</button>`:''}</td>
+        <td class="schStick s2" style="background:#EAF1F8"></td>
+        <td class="schStick s3" style="background:#DCE8F3"><b id="schGT_${gid}">${fmtN(schGroupTotal(g))}</b></td>
         ${months.map(m=>`<td><b id="schGM_${gid}_${m.ym}">${fmtN(schGroupMonthTotal(g,m.ym))}</b></td>`).join('')}
         <td class="no-print"></td></tr>`;
       if(!open) return;
       its.forEach(it=>{
         body+=`<tr class="schI">
-          <td style="text-align:right;white-space:nowrap;padding-inline-start:22px">
+          <td class="schStick s1" style="text-align:right;white-space:nowrap;padding-inline-start:22px">
             <input value="${esc(it.name||'')}" onchange="schField('${it.id}','name',this.value)"
-              placeholder="اسم البند" class="no-print" style="width:200px;padding:3px 6px">
+              placeholder="اسم البند" class="no-print" style="width:188px;padding:3px 6px">
             <span class="print-only" style="display:none">${esc(it.name||'')}</span></td>
-          <td style="white-space:nowrap">
+          <td class="schStick s2" style="white-space:nowrap">
             <input value="${esc(it.bld||'')}" onchange="schField('${it.id}','bld',this.value)"
-              placeholder="عمارة" class="no-print" style="width:76px;padding:3px 6px;text-align:center">
+              placeholder="عمارة" class="no-print" style="width:70px;padding:3px 6px;text-align:center">
             <span class="print-only" style="display:none">${esc(it.bld||'')}</span></td>
-          <td style="background:#F3F8FC"><b id="schIT_${it.id}">${fmtN(schItemTotal(it))}</b></td>
+          <td class="schStick s3" style="background:#F3F8FC"><b id="schIT_${it.id}">${fmtN(schItemTotal(it))}</b></td>
           ${months.map(m=>`<td><input type="number" step="0.01" value="${(it.m||{})[m.ym]||''}"
              onchange="schSet('${it.id}','${m.ym}',this.value)" class="no-print"
              style="width:92px;padding:3px 5px;text-align:center">
              <span class="print-only" style="display:none">${(it.m||{})[m.ym]?fmtN(it.m[m.ym]):'—'}</span></td>`).join('')}
-          <td class="no-print">${adm?`<button class="btn sm red" style="padding:2px 7px" onclick="schDel('${it.id}')" title="حذف البند">🗑</button>`:''}</td></tr>`;
+          <td class="no-print" style="white-space:nowrap">${adm?
+            `<select onchange="schMoveItem('${it.id}',this.value)" title="نقل لمجموعة تانية"
+               style="width:34px;padding:2px 0;font-size:11px">${gopts(it.grp)}</select>
+             <button class="btn sm red" style="padding:2px 7px" onclick="schDel('${it.id}')" title="حذف البند">🗑</button>`:''}</td></tr>`;
       });
-      if(adm) body+=`<tr class="no-print"><td colspan="${months.length+4}" style="text-align:right;padding-inline-start:22px">
-        <button class="btn sm ghost" onclick="schAdd('${esc(g)}')">➕ بند فى «${esc(g)}»</button></td></tr>`;
+      /* v62.16: زرار الإضافة متثبّت زى الأعمدة — مكانش بيبان لما الجدول يتزحزح */
+      if(adm) body+=`<tr class="no-print"><td class="schStick s1" colspan="3"
+        style="text-align:right;padding-inline-start:22px;background:#fff">
+        <button class="btn sm ghost" onclick="schAdd('${esc(g)}')">➕ بند فى «${esc(g)}»</button></td>
+        <td colspan="${months.length+1}"></td></tr>`;
     });
   }
-  const foot=`<tr style="background:#FBF3D9"><td style="text-align:right"><b>الإجمالي</b></td><td></td>
-     <td><b id="schGrand">${fmtN(schGrand())}</b></td>
+  const foot=`<tr style="background:#FBF3D9">
+     <td class="schStick s1" style="text-align:right;background:#FBF3D9"><b>الإجمالي</b></td>
+     <td class="schStick s2" style="background:#FBF3D9"></td>
+     <td class="schStick s3" style="background:#FBF3D9"><b id="schGrand">${fmtN(schGrand())}</b></td>
      ${months.map(m=>`<td><b id="schMT_${m.ym}">${fmtN(schMonthTotal(m.ym))}</b></td>`).join('')}
      <td class="no-print"></td></tr>`;
 
   const cards='<div class="grid g4">'+
     fld('🧱','عدد البنود',fmtN(c.items.length))+
-    fld('📅','عدد الشهور',fmtN(months.length))+
+    fld('📅','الفترة',schYmLabel(r.from)+' → '+schYmLabel(r.to))+
     fld('💸','إجمالي الجدول',fmtM(schGrand()),'money')+
     fld('📌','الحالة',c.on?'محتسب فى منحنى المصروفات':'موقوف — مش محتسب')+
     '</div>';
+
+  /* v62.16: أزرار مدّ الفترة — الشهر الفاضى بيظهر بخاناته جاهزة للكتابة */
+  const rangeBar=adm?`<div class="no-print" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:2px 0 10px;font-size:12px">
+     <span class="gray-note">الفترة:</span>
+     <button class="btn sm ghost" onclick="schShiftRange('from',-1)" title="شهر قبل البداية">◀ شهر</button>
+     <b>${schYmLabel(r.from)}</b>
+     <button class="btn sm ghost" onclick="schShiftRange('from',1)" title="شيل شهر من البداية">✕</button>
+     <span class="gray-note">—</span>
+     <button class="btn sm ghost" onclick="schShiftRange('to',-1)" title="شيل شهر من النهاية">✕</button>
+     <b>${schYmLabel(r.to)}</b>
+     <button class="btn sm ghost" onclick="schShiftRange('to',1)" title="شهر بعد النهاية">شهر ▶</button>
+     <span class="gray-note" style="margin-inline-start:10px">(الشهر اللى فيه أرقام مش بيتشال)</span>
+   </div>`:'';
 
   el.innerHTML=`
    <h2 class="screen-title">🗓️ الجدول الزمني <span class="gray-note">(مصروفات التنفيذ المخططة — بنود وشهور)</span></h2>
@@ -20140,20 +20331,65 @@ function renderSchedule(){
        <span style="margin-inline-start:auto"></span>
        <label class="no-print" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600">
          <input type="checkbox" ${c.on?'checked':''} onchange="schToggleOn(this.checked)"> يحتسب فى المنحنى</label>
+       ${adm?`<button class="btn sm no-print" onclick="schAddGroup()">➕ بند رئيسى</button>`:''}
        ${adm?`<input type="file" id="schFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="schImportFile(this)">
        <button class="btn sm green no-print" onclick="schImportPick()">📥 استيراد من Excel</button>`:''}
+       ${c.items.length?`<button class="btn sm teal no-print" onclick="schExportXlsx()">📤 تصدير Excel</button>`:''}
        <button class="btn sm gold no-print" onclick="schPrint()">🖨️ طباعة</button>
        ${adm&&c.items.length?`<button class="btn sm red no-print" onclick="schClear()">🗑 مسح الكل</button>`:''}
      </h3>
-     <div class="tbl-wrap expWrap"><table class="tbl schTbl" style="min-width:${minW}px"><thead><tr>
-       <th style="min-width:215px">البند</th><th style="min-width:88px">العمارة</th>
-       <th style="min-width:95px">إجمالي البند</th>${head}<th class="no-print" style="min-width:40px"></th>
+     ${rangeBar}
+     <div class="schTopBar no-print" id="schTopBar"><div id="schTopBarInner" style="height:1px"></div></div>
+     <div class="tbl-wrap expWrap schScroll" id="schScroll"><table class="tbl schTbl" style="min-width:${minW}px"><thead><tr>
+       <th class="schStick s1" style="min-width:215px">البند</th>
+       <th class="schStick s2" style="min-width:88px">العمارة</th>
+       <th class="schStick s3" style="min-width:95px">إجمالي البند</th>${head}
+       <th class="no-print" style="min-width:66px"></th>
      </tr></thead><tbody>${body}${foot}</tbody></table></div>
      <p style="font-size:10.5px;color:#666;margin-top:8px">
        ده تخطيط نقدى للتنفيذ — بيغذّى منحنى المصروفات فى «التدفقات النقدية» وبس.
        مابيأثرش على حسابات الشركاء ولا أرصدة البنوك ولا عقود البيع.
        والمنحنى بيعرض الشهور اللى جوّه الفترة المختارة فى شاشة التدفقات بس.</p>
    </div>`;
+  schSyncTopBar();
+}
+/* v62.16: شريط سكرول فوق الجدول — عشان ماتنزلش لآخر الصفحة كل مرة */
+function schSyncTopBar(){
+  const bar=document.getElementById('schTopBar'), inner=document.getElementById('schTopBarInner'),
+        box=document.getElementById('schScroll');
+  if(!bar||!inner||!box)return;
+  const tbl=box.querySelector('table');
+  const w=tbl?tbl.scrollWidth:0;
+  inner.style.width=w+'px';
+  bar.style.display=(w>box.clientWidth+4)?'block':'none';
+  let lock=false;
+  bar.onscroll=function(){ if(lock)return; lock=true; box.scrollLeft=bar.scrollLeft; lock=false; };
+  box.onscroll =function(){ if(lock)return; lock=true; bar.scrollLeft=box.scrollLeft; lock=false; };
+}
+/* v62.16: تصدير بنفس تنسيق ملف الاستيراد بالظبط — تصدّر، تعدّل، تستورد */
+function schExportXlsx(){
+  try{
+    const c=schCfg(), months=schMonths(), groups=schGroupsPresent();
+    /* السنة كاملة زى ملف القالب — بسنتين الاستيراد مكانش بيعرف يقراها */
+    const full=ym=>CF_MN[(+ym.slice(5,7))-1]+' '+ym.slice(0,4);
+    const head=['المجموعة','البند','العمارة','الكمية','الوحدة','سعر الوحدة','إجمالي البند']
+               .concat(months.map(m=>full(m.ym)));
+    const rows=[head];
+    groups.forEach(g=>c.items.filter(x=>x.grp===g).forEach(it=>{
+      rows.push([g,it.name||'',it.bld||'',it.qty==null?'':it.qty,it.unit||'',
+                 it.price==null?'':it.price,schItemTotal(it)]
+                .concat(months.map(m=>(it.m||{})[m.ym]||0)));
+    }));
+    rows.push(['الإجمالي','','','','','',schGrand()].concat(months.map(m=>schMonthTotal(m.ym))));
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[{wch:18},{wch:30},{wch:11},{wch:9},{wch:8},{wch:13},{wch:15}].concat(months.map(()=>({wch:14})));
+    ws['!views']=[{RTL:true}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'الجدول الزمني');
+    const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+    saveFileSmart('AquaPearl_Schedule_'+todayISO()+'.xlsx',
+      new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))
+      .then(mode=>toast(mode==='dir'?'📤 اتصدّر فى مجلد النسخ':'📤 اتصدّر — ' +fmtN(c.items.length)+' بند','ok'));
+  }catch(e){ toast('تعذر التصدير: '+e.message,'err'); }
 }
 function schPrint(){
   const months=schMonths(), groups=schGroupsPresent(), c=schCfg();
