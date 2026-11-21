@@ -5366,7 +5366,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.18';
+const APP_VER  = 'v62.19';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -19586,14 +19586,30 @@ async function bkState(){
 }
 async function pickBackupDir(){
   if(!window.showDirectoryPicker){toast('المتصفح لا يدعم اختيار المجلد — استخدم كروم أو إيدج','err');return;}
-  let h;
+  /* v62.19: كروم بيفتكر آخر مجلد اتفتح منه. لو المجلد ده بقى مش متاح
+     (مجلد مزامنة أوفلاين، بارتيشن اتشال، مسار اتغيّر) بيرمى AbortError
+     من غير ما يفتح النافذة خالص — وشكلها بيبقى كإن المستخدم لغى.
+     فبنجرّب الأول بمعرّف ونقطة بداية آمنة، وبعدين من غير أى تفضيلات. */
+  let h=null, tries=[];
+  const attempt=async(opt,label)=>{
+    if(h) return;
+    try{ h=await window.showDirectoryPicker(opt); tries.push(label+':فتحت'); }
+    catch(e){ tries.push(label+':'+((e&&e.name)||'خطأ')); if(e&&e.name!=='AbortError') throw e; }
+  };
   bkLog('بدأ الاختيار');
-  try{ h=await window.showDirectoryPicker({mode:'readwrite'}); }
-  catch(e){
-    const nm=(e&&e.name)||'خطأ';
-    bkLog('النافذة وقعت: '+nm+' — '+((e&&e.message)||''));
-    if(nm==='AbortError'){ toast('قفلت نافذة الاختيار من غير ما تختار','err'); }
-    else toast('تعذر فتح اختيار المجلد: '+nm,'err');
+  try{
+    await attempt({mode:'readwrite',id:'apBackupDir',startIn:'documents'},'أ');
+    await attempt({mode:'readwrite',id:'apBackupDir2'},'ب');
+    await attempt({mode:'readwrite'},'ج');
+  }catch(e){
+    bkLog('النافذة وقعت: '+((e&&e.name)||'خطأ')+' — '+((e&&e.message)||'')+'  ['+tries.join(' | ')+']');
+    toast('تعذر فتح اختيار المجلد: '+((e&&e.name)||'خطأ'),'err');
+    if(typeof currentScreen!=='undefined'&&currentScreen==='settings')renderSettings();
+    return;
+  }
+  if(!h){
+    bkLog('النافذة مافتحتش ['+tries.join(' | ')+'] — غالبًا نافذة اختيار عالقة أو مجلد محفوظ مش متاح. اقفل كروم بالكامل وافتحه');
+    toast('نافذة اختيار المجلد مش راضية تفتح. اقفل كروم بالكامل (كل النوافذ والتطبيق) وافتحه وجرّب تانى','err');
     if(typeof currentScreen!=='undefined'&&currentScreen==='settings')renderSettings();
     return;
   }
