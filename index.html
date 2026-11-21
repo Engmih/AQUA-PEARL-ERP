@@ -2194,6 +2194,7 @@ if (!AP_NOSW && 'serviceWorker' in navigator && location.protocol.startsWith('ht
       <div class="screen" id="scr-wallets"></div>
       <div class="screen" id="scr-news"></div>
       <div class="screen" id="scr-cashflow"></div>
+      <div class="screen" id="scr-schedule"></div>
       <div class="screen" id="scr-partners"></div>
       <div class="screen" id="scr-expenses"></div>
       <div class="screen" id="scr-zakat"></div>
@@ -5342,7 +5343,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.14';
+const APP_VER  = 'v62.15';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -5718,7 +5719,7 @@ const SCREENS=[
  /* v61.46: الاتنين دول اتشالوا من الشريط العلوى عشان زحمته — وشاشاتهم زى ما هى،
     والدخول عليهم من مربعى «المباعة» و«المرتجعة» فى الرئيسية. العلم الثالث = مخفى من التابات. */
  ['sold','🏷️ الوحدات المباعة',1],['returnedScr','↩️ الوحدات المرتجعة',1],
- ['wallets','💰 رصيد العملاء'],['news','📢 الأخبار والعروض'],['cashflow','📈 التدفقات النقدية'],['partners','🤝 شركاء وبنوك'],['expenses','🧾 مصروفات عامة'],['zakat','🕌 الزكاة'],['reports','📊 التقارير'],['attach','📎 المرفقات'],
+ ['wallets','💰 رصيد العملاء'],['news','📢 الأخبار والعروض'],['cashflow','📈 التدفقات النقدية'],['schedule','🗓️ الجدول الزمني'],['partners','🤝 شركاء وبنوك'],['expenses','🧾 مصروفات عامة'],['zakat','🕌 الزكاة'],['reports','📊 التقارير'],['attach','📎 المرفقات'],
  /* v61.46: الاستيراد اتشال من الشريط ومدخله بقى جوّه الإعدادات — الشاشة زى ما هى */
  ['importScr','⬆️ استيراد البيانات',1],['usage','📊 سجل الاستخدام'],['settings','⚙️ الإعدادات']
 ];
@@ -6761,7 +6762,7 @@ function nav(id,arg){
   $$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.s===id));
   const r={dashboard:renderDashboard,unitView:()=>renderUnitView(arg),availEdit:renderAvailEdit,sales:()=>renderSales(arg),customers:renderCustomers,
     customerFile:()=>renderCustomerFile(arg),due:renderDue,collected:renderCollected,sold:renderSold,returnedScr:renderReturned,
-    wallets:renderWallets,news:renderNewsScr,reports:renderReports,attach:()=>renderAttachScreen(arg),importScr:renderImport,settings:renderSettings,partners:()=>renderPartnersPortal(arg),expenses:()=>renderExpenses(arg),zakat:renderZakat,cashflow:renderCashflow,usage:renderUsage}[id];
+    wallets:renderWallets,news:renderNewsScr,reports:renderReports,attach:()=>renderAttachScreen(arg),importScr:renderImport,settings:renderSettings,partners:()=>renderPartnersPortal(arg),expenses:()=>renderExpenses(arg),zakat:renderZakat,cashflow:renderCashflow,schedule:renderSchedule,usage:renderUsage}[id];
   r&&r();
   try{ apUseHit(id); }catch(e){}          /* v61.94: سجل الاستخدام */
   try{ apBarMount(); }catch(e){}          /* v61.54: الشريط والتلات نقط للموظف */
@@ -13600,6 +13601,7 @@ const AP_GUIDE={
   ['❓ سؤال واحد دلوقتى','الأسئلة الستة اتقفلوا مؤقتًا وفضل «🤔 إنت مين؟» بس، لأنه هو اللى اتصوّرله فيديو. كل سؤال هيرجع يظهر أول ما يوصل فيديو إجابته — سطر واحد فى الكود وخلاص، والباقى مكتوب ومستنى جنبه. كده محدش بيدوس على سؤال ويلاقى رد فاضى.'],
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
+  ['🗓️ الجدول الزمني — مصروفات التنفيذ المخططة','بوابة جديدة فى v62.15 بتحط فيها بنود مصروف التنفيذ شهر بشهر. البنود مجمّعة بنوع الشغل — الهيكل الخرسانى والمبانى والبياض والمرافق والتشطيبات والأسطح والمصاعد والأعمال العامة — وكل بند مكتوب عليه عمارته، والمجموعة بتتفتح وتتقفل بضغطة. بتستورد البنود مرة واحدة من ملف Excel بزرار «استيراد من Excel»، والملف لازم يكون فيه عمود «البند» وأعمدة شهور بأسماء زى «نوفمبر 2026»؛ بعد الاستيراد بتعدّل أى رقم من جوّه النظام عادى. مجموع كل شهر بيروح على طول لمنحنى المصروفات فى «التدفقات النقدية»، والبنود كلها بتبان كمان فى جدول المصروفات الشهري تحت بنودك اليدوية. وفيه مفتاح «يحتسب فى المنحنى» تقفل بيه الجدول كله من غير ما تمسح حاجة. مهم: ده تخطيط نقدى بحت — بيتخزّن لوحده ومابيأثرش على حسابات الشركاء ولا أرصدة البنوك ولا الزكاة ولا أى عقد بيع.'],
   ['🧾 اسم ملف الإيصال بقى يعرّف نفسه','الإيصال بيخرج بطريقتين: طباعة/حفظ PDF، وإرسال على واتساب. الاتنين كان ليهم اسمان مختلفان، والواتساب كان بيطلّع «Receipt TR-000412» من غير اسم العميل ولا الوحدة ولا التاريخ — فالملفات على تليفون المحصّل مكانش ليها معنى ولا كانت بتترتّب. من v62.14 الاتنين بياخدوا نفس الاسم: «إيصال تحصيل — اسم العميل — B12-201 — 15-11-2026 — TR-000412»، والكلمة الأولى بتتغيّر حسب النوع: إيصال غرامة تأخير أو إيصال دفعة استلام.'],
   ['🏢 مخططات عمارة 8 للأدوار المتكررة','صفحات B08 فى ملف التشطيب الكامل مكتوب عليها FIRST FLOOR، بس اتسجلت فى الخريطة على إنها الدور الأرضى وحده، فأى وحدة فى الدور الأول أو فوقه مكانتش بتلاقى مخططها — مع إن B11 نفسها متسجلة صح على الوضعين. اتظبطت فى v62.14، فـ١١ وحدة فى B08 بقى ليها مخطط (الإجمالى من ١٩١ لـ٢٠٢ وحدة). فاضل فى B08 نماذج ٢ و٣ و٥، وفى B11 نماذج ٢ و٧ و١٠ — دول صفحاتهم مش موجودة فى ملف الـPDF أصلاً، فمحتاجة ترفع نسخة فيها الصفحات دى عشان تظهر.'],
   ['🗺️ ملف المخططات بيتحدّث على كل الأجهزة','المخططات فى ملف لوحده (plans.js) حجمه ١٠ ميجا، ومخزّن على الجهاز بشكل دائم عشان مايتنزّلش كل مرة — المخزن ده مابيتمسحش مع تحديث النسخة بالتصميم. والنظام بيطلبه على رابط فيه رقم نسخة، والرقم ده كان بيتكتب بالإيد. فى v62.11 اتغيّر الملف (اتضافت ٧ مخططات) والرقم ماتغيّرش، فالأجهزة فضلت على النسخة القديمة والمخططات الجديدة ماظهرتش — ولا refresh ولا زرار «تحديث» كانوا هيصلّحوها، لأن الرابط نفسه ماتغيّرش. من v62.13 الرقم بقى بصمة الملف نفسه، بتتولّد منه عند البناء، فأى تغيير فى المخططات بيغيّر الرابط تلقائيًا ومستحيل يُنسى. واتفصلت كمان رسالتان كانتا واحدة: «تعذّر تحميل ملف المخططات» بقت للملف اللى مانزلش بس، أما المخطط اللى الملف نزل من غيره فبقى بيقول كده بالنص ويقول اسم المخطط وعدد اللى فى الملف.'],
@@ -19576,7 +19578,14 @@ function cfExpGet(rid,ym){return Number(cfCfg().exp.v[cfExpKey(rid,ym)])||0;}
 /* إجمالى مصروفات شهر معيّن عبر كل البنود */
 function cfExpMonthTotal(ym){
   const cfg=cfCfg();
-  return cfg.exp.rows.reduce((a,r)=>a+cfExpGet(r.id,ym),0);
+  /* v62.15: بنودك اليدوية + الجدول الزمني. ده المصدر الوحيد للمنحنى الأحمر،
+     فإضافة الجدول هنا بتوصّله للمنحنى والفوتر فى نفس اللحظة. */
+  return cfg.exp.rows.reduce((a,r)=>a+cfExpGet(r.id,ym),0)
+       + ((typeof schMonthTotal==='function')?schMonthTotal(ym):0);
+}
+/* بنودك اليدوية وحدها — عشان جدول المصروفات يفرّق بينها وبين الجدول الزمني */
+function cfExpManualMonthTotal(ym){
+  return cfCfg().exp.rows.reduce((a,r)=>a+cfExpGet(r.id,ym),0);
 }
 /* إجمالى بند عبر شهور الفترة */
 function cfExpRowTotal(rid){
@@ -19886,6 +19895,285 @@ function cfPrintSeries(){
   printDocHTML((isM?'تقرير التدفقات الشهرية':'تقرير التدفقات بتواريخ الاستحقاق'),body);
 }
 
+/* ===================== الجدول الزمني (v62.15) =====================
+   مصروفات التنفيذ المخططة: بنود × شهور، مجمّعة بنوع الشغل، وكل بند
+   مكتوب عليه عمارته. بتتستورد من Excel مرة، وبعدها تتعدّل من هنا عادى.
+
+   مهم — ده تخطيط نقدى بحت: بيتخزّن فى DB.scheduleCfg وبيغذّى
+   منحنى المصروفات فى التدفقات النقدية وبس. حساب الشركاء بيقرا من
+   DB.expenses (المصروفات العامة) ومابيلمسش الملف ده إطلاقًا.          */
+const SCH_GROUPS=['الهيكل الخرساني','الأعمال العامة','المباني والبياض','المرافق','التشطيبات','الأسطح','المصاعد وشوت القمامة'];
+function schCfg(){
+  DB.scheduleCfg=DB.scheduleCfg||{};
+  const c=DB.scheduleCfg;
+  if(!Array.isArray(c.items))c.items=[];
+  if(!c.open||typeof c.open!=='object')c.open={};
+  if(c.on==null)c.on=true;
+  return c;
+}
+function schItemTotal(it){
+  const m=it.m||{};
+  return Object.keys(m).reduce((a,k)=>a+(Number(m[k])||0),0);
+}
+/* شهور الجدول = كل الشهور اللى فيها أرقام، مرتبة. مستقلة عن فترة التدفقات. */
+function schMonths(){
+  const set={};
+  schCfg().items.forEach(it=>Object.keys(it.m||{}).forEach(k=>{ if(/^\d{4}-\d{2}$/.test(k)) set[k]=1; }));
+  const ks=Object.keys(set).sort();
+  return ks.map(ym=>({ym,label:CF_MN[(+ym.slice(5,7))-1]+' '+ym.slice(2,4)}));
+}
+function schMonthTotal(ym){
+  const c=schCfg(); if(!c.on) return 0;
+  return c.items.reduce((a,it)=>a+(Number((it.m||{})[ym])||0),0);
+}
+function schGroupMonthTotal(g,ym){
+  const c=schCfg(); if(!c.on) return 0;
+  return c.items.filter(it=>it.grp===g).reduce((a,it)=>a+(Number((it.m||{})[ym])||0),0);
+}
+function schGroupTotal(g){
+  return schCfg().items.filter(it=>it.grp===g).reduce((a,it)=>a+schItemTotal(it),0);
+}
+function schGrand(){ return schCfg().items.reduce((a,it)=>a+schItemTotal(it),0); }
+function schGroupsPresent(){
+  const have={}; schCfg().items.forEach(it=>have[it.grp]=1);
+  const out=SCH_GROUPS.filter(g=>have[g]); 
+  Object.keys(have).forEach(g=>{ if(out.indexOf(g)<0) out.push(g); });
+  return out;
+}
+/* ---------- تحرير ---------- */
+function schSet(id,ym,v){
+  const it=schCfg().items.find(x=>x.id===id); if(!it)return;
+  it.m=it.m||{};
+  const n=Number(v);
+  if(!v||!isFinite(n)||n===0) delete it.m[ym]; else it.m[ym]=n;
+  save();
+  const rt=document.getElementById('schIT_'+id); if(rt) rt.textContent=fmtN(schItemTotal(it));
+  schRefreshTotals();
+}
+function schField(id,k,v){
+  const it=schCfg().items.find(x=>x.id===id); if(!it)return;
+  if(k==='grp'){ it.grp=v; save(); schRedraw(); return; }
+  it[k]=(k==='qty'||k==='price')?(Number(v)||null):v;
+  save();
+}
+function schRefreshTotals(){
+  schMonths().forEach(m=>{
+    const e=document.getElementById('schMT_'+m.ym); if(e) e.textContent=fmtN(schMonthTotal(m.ym));
+    schGroupsPresent().forEach(g=>{
+      const ge=document.getElementById('schGM_'+schGid(g)+'_'+m.ym);
+      if(ge) ge.textContent=fmtN(schGroupMonthTotal(g,m.ym));
+    });
+  });
+  schGroupsPresent().forEach(g=>{
+    const e=document.getElementById('schGT_'+schGid(g)); if(e) e.textContent=fmtN(schGroupTotal(g));
+  });
+  const gt=document.getElementById('schGrand'); if(gt) gt.textContent=fmtN(schGrand());
+}
+function schGid(g){ return String(g).replace(/[^؀-ۿa-zA-Z0-9]/g,'_'); }
+/* المجموعات بتتفتح من شاشتين — نرسم اللى احنا واقفين عليها */
+function schRedraw(){ cfKeepScroll(currentScreen==='cashflow'?renderCashflow:renderSchedule); }
+function schToggle(g){
+  const c=schCfg(); c.open[g]=!c.open[g]; save(); schRedraw();
+}
+function schAdd(g){
+  const c=schCfg();
+  c.items.push({id:uid(),grp:g||SCH_GROUPS[0],name:'',bld:'',qty:null,unit:'',price:null,m:{}});
+  c.open[g||SCH_GROUPS[0]]=true; save(); schRedraw();
+}
+function schDel(id){
+  const c=schCfg();
+  const it=c.items.find(x=>x.id===id);
+  if(!it)return;
+  if(!confirm('حذف «'+(it.name||'هذا البند')+'» وكل قيمه فى كل الشهور؟'))return;
+  c.items=c.items.filter(x=>x.id!==id); save(); schRedraw();
+}
+function schToggleOn(on){ schCfg().on=!!on; save(); schRedraw(); }
+function schClear(){
+  if(!confirm('مسح كل بنود الجدول الزمني؟ ده مش بيأثر على أى حساب تانى، بس البنود هتروح.'))return;
+  const c=schCfg(); c.items=[]; save(); schRedraw();
+}
+/* ---------- استيراد من Excel ---------- */
+function schMonthKeyFromLabel(t){
+  const s=String(t==null?'':t).trim();
+  let m=s.match(/^(\d{4})-(\d{1,2})$/);
+  if(m) return m[1]+'-'+String(+m[2]).padStart(2,'0');
+  m=s.match(/^(\d{1,2})\/(\d{4})$/);
+  if(m) return m[2]+'-'+String(+m[1]).padStart(2,'0');
+  const y=s.match(/(20\d{2})/); if(!y) return null;
+  const nm=s.replace(/[ـ]/g,'');
+  for(let i=0;i<12;i++){ if(nm.indexOf(CF_MN[i])>=0) return y[1]+'-'+String(i+1).padStart(2,'0'); }
+  return null;
+}
+function schImportPick(){ const el=document.getElementById('schFile'); if(el) el.click(); }
+function schImportFile(inp){
+  const f=inp&&inp.files&&inp.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=function(e){
+    let rows;
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+    }catch(err){ toast('مش قادر أقرا الملف — اتأكد إنه Excel سليم','err'); inp.value=''; return; }
+    try{ schApplyRows(rows); }catch(err){ toast('الاستيراد وقف: '+err.message,'err'); }
+    inp.value='';
+  };
+  rd.readAsArrayBuffer(f);
+}
+function schApplyRows(rows){
+  if(!rows||!rows.length) throw new Error('الملف فاضى');
+  /* دوّر على صف العناوين (اللى فيه «البند») فى أول 10 صفوف */
+  let hi=-1;
+  for(let i=0;i<Math.min(10,rows.length);i++){
+    const r=(rows[i]||[]).map(x=>String(x==null?'':x).trim());
+    if(r.indexOf('البند')>=0){ hi=i; break; }
+  }
+  if(hi<0) throw new Error('مالقيتش عمود اسمه «البند» — استعمل الملف اللى اتبعتلك');
+  const H=(rows[hi]||[]).map(x=>String(x==null?'':x).trim());
+  const col=n=>H.indexOf(n);
+  const cG=col('المجموعة'), cN=col('البند'), cB=col('العمارة'),
+        cQ=col('الكمية'), cU=col('الوحدة'), cP=col('سعر الوحدة');
+  if(cN<0) throw new Error('مفيش عمود «البند»');
+  const mcols=[];
+  H.forEach((h,i)=>{ const ym=schMonthKeyFromLabel(h); if(ym) mcols.push({i,ym}); });
+  if(!mcols.length) throw new Error('مفيش أعمدة شهور — العناوين لازم تبقى زى «نوفمبر 2026»');
+  const items=[];
+  for(let i=hi+1;i<rows.length;i++){
+    const r=rows[i]||[];
+    const name=String(r[cN]==null?'':r[cN]).trim();
+    if(!name) continue;
+    if(/^الإجمالي/.test(name)||/^الاجمالي/.test(name)) continue;
+    const grpRaw=cG>=0?String(r[cG]==null?'':r[cG]).trim():'';
+    const m={}; let any=false;
+    mcols.forEach(mc=>{ const v=Number(r[mc.i]); if(isFinite(v)&&v!==0){ m[mc.ym]=v; any=true; } });
+    items.push({id:uid(),
+      grp:grpRaw||'بنود أخرى',
+      name:name,
+      bld:cB>=0?String(r[cB]==null?'':r[cB]).trim():'',
+      qty:cQ>=0?(Number(r[cQ])||null):null,
+      unit:cU>=0?String(r[cU]==null?'':r[cU]).trim():'',
+      price:cP>=0?(Number(r[cP])||null):null,
+      m:m});
+    if(!any){/* بند بلا أرقام — بيتسجّل برضه عشان تكتبه بإيدك */}
+  }
+  if(!items.length) throw new Error('مالقيتش أى بند فى الملف');
+  const tot=items.reduce((a,it)=>a+schItemTotal(it),0);
+  const c=schCfg();
+  const had=c.items.length;
+  const go=function(){
+    c.items=items; c.on=true; save(); schRedraw();
+    toast('اتستورد '+fmtN(items.length)+' بند بإجمالى '+fmtN(tot)+' ج.م','ok');
+  };
+  if(had){
+    confirmBox('⚠️ فيه '+fmtN(had)+' بند موجودين',
+      'الاستيراد هيمسحهم ويحط مكانهم '+fmtN(items.length)+' بند من الملف، بإجمالى '+fmtN(tot)+' ج.م.<br><br>'+
+      'ده مابيأثرش على أى حساب تانى فى النظام — لا شركاء ولا بنوك ولا عقود.',
+      'استورد وامسح القديم', function(){ go(); return true; });
+  } else go();
+}
+/* ---------- الرسم ---------- */
+function renderSchedule(){
+  const el=$('#scr-schedule'); if(!el)return;
+  const c=schCfg(), months=schMonths(), groups=schGroupsPresent();
+  const adm=isAdmin();
+  const head=months.map(m=>`<th>${m.label}</th>`).join('');
+  const minW=Math.max(760,430+months.length*104);
+
+  let body='';
+  if(!c.items.length){
+    body=`<tr><td colspan="${months.length+4}" style="text-align:center;color:var(--muted);padding:26px">
+      لسه مفيش بنود — دوس «📥 استيراد من Excel» وحمّل ملف الجدول الزمني</td></tr>`;
+  }else{
+    groups.forEach(g=>{
+      const gid=schGid(g), open=!!c.open[g];
+      const its=c.items.filter(x=>x.grp===g);
+      body+=`<tr class="schG" style="background:#EAF1F8">
+        <td style="text-align:right;white-space:nowrap">
+          <button class="btn sm ghost no-print" style="padding:1px 9px;font-weight:800"
+            onclick="event.stopPropagation();schToggle('${esc(g)}')">${open?'▼':'◀'} ${esc(g)}</button>
+          <span class="print-only" style="display:none"><b>${esc(g)}</b></span>
+          <span class="gray-note">(${fmtN(its.length)})</span></td>
+        <td></td>
+        <td style="background:#DCE8F3"><b id="schGT_${gid}">${fmtN(schGroupTotal(g))}</b></td>
+        ${months.map(m=>`<td><b id="schGM_${gid}_${m.ym}">${fmtN(schGroupMonthTotal(g,m.ym))}</b></td>`).join('')}
+        <td class="no-print"></td></tr>`;
+      if(!open) return;
+      its.forEach(it=>{
+        body+=`<tr class="schI">
+          <td style="text-align:right;white-space:nowrap;padding-inline-start:22px">
+            <input value="${esc(it.name||'')}" onchange="schField('${it.id}','name',this.value)"
+              placeholder="اسم البند" class="no-print" style="width:200px;padding:3px 6px">
+            <span class="print-only" style="display:none">${esc(it.name||'')}</span></td>
+          <td style="white-space:nowrap">
+            <input value="${esc(it.bld||'')}" onchange="schField('${it.id}','bld',this.value)"
+              placeholder="عمارة" class="no-print" style="width:76px;padding:3px 6px;text-align:center">
+            <span class="print-only" style="display:none">${esc(it.bld||'')}</span></td>
+          <td style="background:#F3F8FC"><b id="schIT_${it.id}">${fmtN(schItemTotal(it))}</b></td>
+          ${months.map(m=>`<td><input type="number" step="0.01" value="${(it.m||{})[m.ym]||''}"
+             onchange="schSet('${it.id}','${m.ym}',this.value)" class="no-print"
+             style="width:92px;padding:3px 5px;text-align:center">
+             <span class="print-only" style="display:none">${(it.m||{})[m.ym]?fmtN(it.m[m.ym]):'—'}</span></td>`).join('')}
+          <td class="no-print">${adm?`<button class="btn sm red" style="padding:2px 7px" onclick="schDel('${it.id}')" title="حذف البند">🗑</button>`:''}</td></tr>`;
+      });
+      if(adm) body+=`<tr class="no-print"><td colspan="${months.length+4}" style="text-align:right;padding-inline-start:22px">
+        <button class="btn sm ghost" onclick="schAdd('${esc(g)}')">➕ بند فى «${esc(g)}»</button></td></tr>`;
+    });
+  }
+  const foot=`<tr style="background:#FBF3D9"><td style="text-align:right"><b>الإجمالي</b></td><td></td>
+     <td><b id="schGrand">${fmtN(schGrand())}</b></td>
+     ${months.map(m=>`<td><b id="schMT_${m.ym}">${fmtN(schMonthTotal(m.ym))}</b></td>`).join('')}
+     <td class="no-print"></td></tr>`;
+
+  const cards='<div class="grid g4">'+
+    fld('🧱','عدد البنود',fmtN(c.items.length))+
+    fld('📅','عدد الشهور',fmtN(months.length))+
+    fld('💸','إجمالي الجدول',fmtM(schGrand()),'money')+
+    fld('📌','الحالة',c.on?'محتسب فى منحنى المصروفات':'موقوف — مش محتسب')+
+    '</div>';
+
+  el.innerHTML=`
+   <h2 class="screen-title">🗓️ الجدول الزمني <span class="gray-note">(مصروفات التنفيذ المخططة — بنود وشهور)</span></h2>
+   ${cards}
+   <div class="card allow-break">
+     <h3>🧾 بنود المصروف الشهرية
+       <span class="gray-note">(دوس على المجموعة تفتحها)</span>
+       <span style="margin-inline-start:auto"></span>
+       <label class="no-print" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600">
+         <input type="checkbox" ${c.on?'checked':''} onchange="schToggleOn(this.checked)"> يحتسب فى المنحنى</label>
+       ${adm?`<input type="file" id="schFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="schImportFile(this)">
+       <button class="btn sm green no-print" onclick="schImportPick()">📥 استيراد من Excel</button>`:''}
+       <button class="btn sm gold no-print" onclick="schPrint()">🖨️ طباعة</button>
+       ${adm&&c.items.length?`<button class="btn sm red no-print" onclick="schClear()">🗑 مسح الكل</button>`:''}
+     </h3>
+     <div class="tbl-wrap expWrap"><table class="tbl schTbl" style="min-width:${minW}px"><thead><tr>
+       <th style="min-width:215px">البند</th><th style="min-width:88px">العمارة</th>
+       <th style="min-width:95px">إجمالي البند</th>${head}<th class="no-print" style="min-width:40px"></th>
+     </tr></thead><tbody>${body}${foot}</tbody></table></div>
+     <p style="font-size:10.5px;color:#666;margin-top:8px">
+       ده تخطيط نقدى للتنفيذ — بيغذّى منحنى المصروفات فى «التدفقات النقدية» وبس.
+       مابيأثرش على حسابات الشركاء ولا أرصدة البنوك ولا عقود البيع.
+       والمنحنى بيعرض الشهور اللى جوّه الفترة المختارة فى شاشة التدفقات بس.</p>
+   </div>`;
+}
+function schPrint(){
+  const months=schMonths(), groups=schGroupsPresent(), c=schCfg();
+  const head=months.map(m=>`<th>${m.label}</th>`).join('');
+  let body='';
+  groups.forEach(g=>{
+    body+=`<tr style="background:#EAF1F8"><td colspan="3"><b>${esc(g)}</b></td>
+      ${months.map(m=>`<td><b>${fmtN(schGroupMonthTotal(g,m.ym))}</b></td>`).join('')}</tr>`;
+    c.items.filter(x=>x.grp===g).forEach(it=>{
+      body+=`<tr><td>${esc(it.name||'')}</td><td>${esc(it.bld||'')}</td><td>${fmtN(schItemTotal(it))}</td>
+        ${months.map(m=>`<td>${(it.m||{})[m.ym]?fmtN(it.m[m.ym]):'—'}</td>`).join('')}</tr>`;
+    });
+  });
+  const foot=`<tr class="tot"><td colspan="2">الإجمالي</td><td>${fmtN(schGrand())}</td>
+     ${months.map(m=>`<td>${fmtN(schMonthTotal(m.ym))}</td>`).join('')}</tr>`;
+  printDocHTML('الجدول الزمني — مصروفات التنفيذ',
+    `<h2>الجدول الزمني</h2><table><thead><tr><th>البند</th><th>العمارة</th><th>إجمالي البند</th>${head}</tr></thead>
+     <tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`);
+}
+
 /* ===================== بوابة جدول المصروفات ===================== */
 function cfExpensesHTML(months){
   const cfg=cfCfg();
@@ -19904,6 +20192,38 @@ function cfExpensesHTML(months){
         <span class="print-only" style="display:none">${cfExpGet(rw.id,m.ym)?fmtN(cfExpGet(rw.id,m.ym)):'—'}</span></td>`).join('')}
    </tr>`).join('')
    ||`<tr><td colspan="${months.length+2}" style="text-align:center;color:var(--muted)">لا توجد بنود مصروفات — أضف بندًا للبدء</td></tr>`;
+  /* v62.15: بنود الجدول الزمني بتبان هنا كمان — مجمّعة بنوع الشغل، بتتفتح وتتقفل.
+     أرقامها محسوبة من الجدول الزمني، فالتعديل بيتم من هناك مش من هنا. */
+  const sch=(typeof schCfg==='function')?schCfg():null;
+  let schBody='';
+  if(sch&&sch.on&&sch.items.length){
+    schBody=`<tr style="background:#E8EEF4"><td class="r" style="text-align:right" colspan="2">
+       <b>🗓️ الجدول الزمني</b> <span class="gray-note">(${fmtN(sch.items.length)} بند — التعديل من بوابة الجدول الزمني)</span>
+       <button class="btn sm ghost no-print" style="padding:1px 8px;margin-inline-start:8px" onclick="nav('schedule')">فتح ↗</button></td>
+       ${months.map(()=>'<td></td>').join('')}</tr>`;
+    schGroupsPresent().forEach(g=>{
+      const gid=schGid(g), open=!!sch.open[g];
+      const its=sch.items.filter(x=>x.grp===g);
+      schBody+=`<tr style="background:#F2F6FA">
+        <td class="r" style="text-align:right;white-space:nowrap">
+          <button class="btn sm ghost no-print" style="padding:1px 9px;font-weight:800"
+            onclick="event.stopPropagation();schToggle('${esc(g)}')">${open?'▼':'◀'} ${esc(g)}</button>
+          <span class="print-only" style="display:none"><b>${esc(g)}</b></span>
+          <span class="gray-note">(${fmtN(its.length)})</span></td>
+        <td style="background:#E3EBF3"><b>${fmtN(months.reduce((a,m)=>a+schGroupMonthTotal(g,m.ym),0))}</b></td>
+        ${months.map(m=>`<td><b>${fmtN(schGroupMonthTotal(g,m.ym))}</b></td>`).join('')}</tr>`;
+      if(!open) return;
+      its.forEach(it=>{
+        schBody+=`<tr><td class="r" style="text-align:right;white-space:nowrap;padding-inline-start:20px;font-size:12px">
+          ${esc(it.name||'')}${it.bld?` <span class="gray-note">عمارة ${esc(it.bld)}</span>`:''}</td>
+          <td style="background:#F7FAFC">${fmtN(months.reduce((a,m)=>a+(Number((it.m||{})[m.ym])||0),0))}</td>
+          ${months.map(m=>`<td>${(it.m||{})[m.ym]?fmtN(it.m[m.ym]):'—'}</td>`).join('')}</tr>`;
+      });
+    });
+  }
+  const manualFoot=(sch&&sch.on&&sch.items.length)?`<tr style="background:#F6F8FA"><td class="r" style="text-align:right">بنودك اليدوية</td>
+     <td>${fmtN(months.reduce((a,m)=>a+cfExpManualMonthTotal(m.ym),0))}</td>
+     ${months.map(m=>`<td>${fmtN(cfExpManualMonthTotal(m.ym))}</td>`).join('')}</tr>`:'';
   const foot=`<tr style="background:#FBF3D9"><td class="r" style="text-align:right"><b>إجمالي الشهر</b></td>
      <td><b id="expGT">${fmtN(cfExpGrand())}</b></td>
      ${months.map(m=>`<td><b id="expMT_${m.ym}">${fmtN(cfExpMonthTotal(m.ym))}</b></td>`).join('')}</tr>`;
@@ -19913,7 +20233,7 @@ function cfExpensesHTML(months){
     <button class="btn sm gold no-print" onclick="cfPrintExpenses()">🖨️ طباعة</button></h3>
    <div class="tbl-wrap expWrap"><table class="tbl cfExpTbl" data-grid="cfExp" style="min-width:${Math.max(680,300+months.length*112)}px"><thead><tr>
      <th style="min-width:205px">البند</th><th style="min-width:95px">إجمالي البند</th>${head}
-   </tr></thead><tbody>${body}${foot}</tbody></table></div>
+   </tr></thead><tbody>${body}${manualFoot}${schBody}${foot}</tbody></table></div>
    </div>`;
 }
 function cfKeepScroll(fn){const y=window.scrollY;fn();try{window.scrollTo(0,y);}catch(e){}}
