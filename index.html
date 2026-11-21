@@ -5366,7 +5366,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.17';
+const APP_VER  = 'v62.18';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -7510,7 +7510,8 @@ async function bkShowState(){
   if(st.k==='ok'&&st.perm!=='granted')
     extra=' (المتصفح هيسألك إذن أول مرة فى كل جلسة — ده طبيعى)';
   el.style.color=col;
-  el.textContent=txt+(st.name?' — '+st.name:'')+extra+
+  const diag=(S().bkDiag?'   ·   آخر محاولة: '+S().bkDiag:'');
+  el.textContent=txt+(st.name?' — '+st.name:'')+extra+diag+
     (st.k==='ok'||st.k==='session'
       ? '  ·  والنسخة اليومية التلقائية بتتحفظ فى نفس المجلد — بتشتغل مع أول ضغطة ليك فى البرنامج.'
       : '');
@@ -19562,6 +19563,11 @@ function fsIdbGet(k){return fsIdbOpen().then(db=>new Promise((res,rej)=>{const t
    حتى لو التخزين الدائم رفض، والإعدادات بتعرض الحالة الحقيقية. */
 let AP_BK_DIR=null;            /* نسخة الجلسة — بتعيش لحد ما تقفل الصفحة */
 let AP_BK_LAST='';             /* آخر سبب للنزول فى الداونلود */
+/* v62.18: سجل آخر محاولة اختيار — بيتحفظ مع الإعدادات ويظهر فى الشاشة،
+   عشان أعرف إيه اللى حصل من غير ما أطلب من حد يفتح الـconsole. */
+function bkLog(t){
+  try{ S().bkDiag=(new Date()).toLocaleTimeString('ar-EG')+' — '+t; save(); }catch(e){}
+}
 async function bkGetHandle(){
   if(AP_BK_DIR) return AP_BK_DIR;
   try{ const h=await fsIdbGet('bkDir'); if(h){ AP_BK_DIR=h; return h; } }catch(e){}
@@ -19574,25 +19580,37 @@ async function bkState(){
   if(!h) h=AP_BK_DIR;
   if(!h) return {k:'none'};
   let perm='prompt';
-  try{ perm=await h.queryPermission({mode:'readwrite'}); }catch(e){}
-  return {k:persisted?'ok':'session', name:h.name, perm:perm};
+  try{ perm=await h.queryPermission({mode:'readwrite'}); }catch(e){ perm='err'; }
+  let nm='?'; try{ nm=h.name; }catch(e){}
+  return {k:persisted?'ok':'session', name:nm, perm:perm};
 }
 async function pickBackupDir(){
   if(!window.showDirectoryPicker){toast('المتصفح لا يدعم اختيار المجلد — استخدم كروم أو إيدج','err');return;}
   let h;
+  bkLog('بدأ الاختيار');
   try{ h=await window.showDirectoryPicker({mode:'readwrite'}); }
   catch(e){
-    if(e&&e.name==='AbortError'){ /* المستخدم قفل النافذة */ return; }
-    toast('تعذر فتح اختيار المجلد: '+((e&&e.name)||'خطأ')+' — '+((e&&e.message)||''),'err'); return;
+    const nm=(e&&e.name)||'خطأ';
+    bkLog('النافذة وقعت: '+nm+' — '+((e&&e.message)||''));
+    if(nm==='AbortError'){ toast('قفلت نافذة الاختيار من غير ما تختار','err'); }
+    else toast('تعذر فتح اختيار المجلد: '+nm,'err');
+    if(typeof currentScreen!=='undefined'&&currentScreen==='settings')renderSettings();
+    return;
   }
   AP_BK_DIR=h;                                   /* الجلسة دى مضمونة على كل حال */
-  S().backupDirName=h.name; save();
+  let nm2='?'; try{ nm2=h.name; }catch(e){}
+  bkLog('اتختار «'+nm2+'» — جارى التخزين');
+  try{ S().backupDirName=nm2; save(); }catch(e){}
   let stored=false, why='';
-  try{ await fsIdbSet('bkDir',h); stored=!!(await fsIdbGet('bkDir')); }
-  catch(e){ why=((e&&e.name)||'خطأ')+' — '+((e&&e.message)||''); }
-  if(stored) toast('📁 تمام — النسخ هتتحفظ فى مجلد: '+h.name,'ok');
-  else toast('⚠️ المتصفح رفض يفتكر المجلد'+(why?' ('+why+')':'')+
-             ' — النسخ هتروح لـ«'+h.name+'» دلوقتى، وتختار تانى بعد ما تقفل البرنامج','err');
+  try{ await fsIdbSet('bkDir',h); }
+  catch(e){ why='الكتابة: '+((e&&e.name)||'خطأ')+' — '+((e&&e.message)||''); }
+  if(!why){
+    try{ stored=!!(await fsIdbGet('bkDir')); if(!stored) why='اتكتب بس مارجعش'; }
+    catch(e){ why='القراءة: '+((e&&e.name)||'خطأ')+' — '+((e&&e.message)||''); }
+  }
+  bkLog(stored?('اتخزّن ✔ «'+nm2+'»'):('مااتخزّنش ✘ «'+nm2+'» — '+why));
+  if(stored) toast('📁 تمام — النسخ هتتحفظ فى مجلد: '+nm2,'ok');
+  else toast('⚠️ المتصفح رفض يفتكر المجلد ('+why+') — النسخ هتروح لـ«'+nm2+'» دلوقتى','err');
   if(typeof currentScreen!=='undefined'&&currentScreen==='settings')renderSettings();
 }
 async function saveFileSmart(name,blob){
