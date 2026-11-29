@@ -5366,7 +5366,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.19';
+const APP_VER  = 'v62.20';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -19707,8 +19707,9 @@ function cfExpMonthTotal(ym){
   const cfg=cfCfg();
   /* v62.15: بنودك اليدوية + الجدول الزمني. ده المصدر الوحيد للمنحنى الأحمر،
      فإضافة الجدول هنا بتوصّله للمنحنى والفوتر فى نفس اللحظة. */
+  const on=(typeof schCfg==='function')&&schCfg().on;   /* v62.20 */
   return cfg.exp.rows.reduce((a,r)=>a+cfExpGet(r.id,ym),0)
-       + ((typeof schMonthTotal==='function')?schMonthTotal(ym):0);
+       + (on?schMonthTotal(ym):0);
 }
 /* بنودك اليدوية وحدها — عشان جدول المصروفات يفرّق بينها وبين الجدول الزمني */
 function cfExpManualMonthTotal(ym){
@@ -20089,13 +20090,15 @@ function schShiftRange(which,n){
   }
   save(); schRedraw();
 }
+/* v62.20: مفتاح «يحتسب فى المنحنى» كان بيتفحص هنا، والدالتين دول هما نفسهم
+   اللى الجدول بيعرض بيهم خانات الشهور — فقفل المفتاح كان بيفرّغ الجدول
+   ويخلّى صفوف المجموعات أصفارًا، مع إن الفلوس موجودة. المفتاح بقى
+   بيتفحص فى مكان واحد بس: اللحظة اللى التدفقات بتقرا منها. */
 function schMonthTotal(ym){
-  const c=schCfg(); if(!c.on) return 0;
-  return c.items.reduce((a,it)=>a+(Number((it.m||{})[ym])||0),0);
+  return schCfg().items.reduce((a,it)=>a+(Number((it.m||{})[ym])||0),0);
 }
 function schGroupMonthTotal(g,ym){
-  const c=schCfg(); if(!c.on) return 0;
-  return c.items.filter(it=>it.grp===g).reduce((a,it)=>a+(Number((it.m||{})[ym])||0),0);
+  return schCfg().items.filter(it=>it.grp===g).reduce((a,it)=>a+(Number((it.m||{})[ym])||0),0);
 }
 function schGroupTotal(g){
   return schCfg().items.filter(it=>it.grp===g).reduce((a,it)=>a+schItemTotal(it),0);
@@ -20371,6 +20374,7 @@ function renderSchedule(){
        <span style="margin-inline-start:auto"></span>
        <label class="no-print" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600">
          <input type="checkbox" ${c.on?'checked':''} onchange="schToggleOn(this.checked)"> يحتسب فى المنحنى</label>
+       <span class="gray-note no-print" style="font-size:11px">(الأرقام هنا بتفضل ظاهرة فى الحالتين)</span>
        ${adm?`<button class="btn sm no-print" onclick="schAddGroup()">➕ بند رئيسى</button>`:''}
        ${adm?`<input type="file" id="schFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="schImportFile(this)">
        <button class="btn sm green no-print" onclick="schImportPick()">📥 استيراد من Excel</button>`:''}
