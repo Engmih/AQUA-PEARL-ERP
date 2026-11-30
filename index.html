@@ -5366,7 +5366,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.21';
+const APP_VER  = 'v62.22';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -5579,6 +5579,9 @@ function save(){
   if(str.length*2>3.5*1024*1024&&!window.__quotaWarned){window.__quotaWarned=1;toast('⚠️ حجم البيانات اقترب من سعة المخزن المحلي — راجع «صحة التخزين» في الإعدادات','err');}
   try{idbSetKV('db',str).catch(err=>console.warn('IDB save failed',err));}catch(e){console.warn('IDB save failed',e);}
   scheduleGsSync();
+  /* v62.22: سجّل إن فيه تعديل محلى لسه ماوصلش السحابة. بيتشال بعد أول رفع ناجح.
+     من غير العلامة دى كان الـpull بيدهس التعديل من غير ما حد يعرف. */
+  try{ if(!window.__AP_LOCAL_ONLY && typeof window.apPendingSet==='function') window.apPendingSet(DB.savedAt); }catch(e){}
   /* v63: ادفع للسحابة (المدير فقط — والدالة تتجاهل النداء بغير ذلك) */
   try{ if(!window.__AP_LOCAL_ONLY && typeof window.apCloudPush==='function') window.apCloudPush(); }catch(e){}
   try{checkBackupDue();}catch(e){}
@@ -7479,6 +7482,22 @@ function renderSettings(){
       <button class="btn red" onclick="resetAll()">🗑️ إعادة ضبط النظام</button>
       <button class="btn aqua" onclick="exportPortable()">🧷 حفظ نسخة محمولة (البيانات داخل الملف)</button>
       <button class="btn ghost" id="bkDirBtn" onclick="pickBackupDir()">📁 مجلد حفظ النسخ${s.backupDirName?': '+esc(s.backupDirName):''}</button>
+      ${(function(){ /* v62.22: نسخ الإنقاذ — بتتعمل لوحدها لو السحابة نزلت فوق تعديل محلى */
+        const L=(typeof apRecoverList==='function')?apRecoverList():[];
+        if(!L.length) return '';
+        return `<details style="width:100%;margin-top:8px;background:#FFF6E0;border:1px solid #e6d9a8;border-radius:10px;padding:8px 11px">
+          <summary style="cursor:pointer;font-weight:800;font-size:13px">🛟 نسخ الإنقاذ (${fmtN(L.length)}) — تعديلات محلية اتحفظت قبل ما السحابة تنزّل فوقها</summary>
+          <div style="margin-top:7px">${L.map(function(x){
+            let t=x.at; try{ t=new Date(x.at).toLocaleString('ar-EG'); }catch(e){}
+            return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:5px 0;border-top:1px dashed #e0d4a8">
+              <span style="font-size:12.5px">${esc(t)}</span>
+              <span class="gray-note" style="font-size:11.5px">${fmtN(Math.round((x.size||0)/1024))} ك.ب</span>
+              <span style="margin-inline-start:auto"></span>
+              <button class="btn sm green" style="padding:2px 9px" onclick="apRecoverRestore('${x.key}')">↩️ رجّعها</button>
+              <button class="btn sm ghost" style="padding:2px 9px" onclick="apRecoverDownload('${x.key}')">⬇️ نزّلها</button>
+            </div>`;}).join('')}</div>
+          <div class="gray-note" style="margin-top:6px;font-size:11px">«رجّعها» بتحمّل النسخة دى مكان الحالية. راجعها الأول، والأسلم إنك تنزّلها وتقارن.</div>
+        </details>`;})()}
       <span id="bkDirState" class="gray-note" style="font-size:11.5px"></span>
     </div>
     ${backupStateHTML()}
@@ -13698,6 +13717,7 @@ const AP_GUIDE={
   ['❓ سؤال واحد دلوقتى','الأسئلة الستة اتقفلوا مؤقتًا وفضل «🤔 إنت مين؟» بس، لأنه هو اللى اتصوّرله فيديو. كل سؤال هيرجع يظهر أول ما يوصل فيديو إجابته — سطر واحد فى الكود وخلاص، والباقى مكتوب ومستنى جنبه. كده محدش بيدوس على سؤال ويلاقى رد فاضى.'],
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
+  ['🛟 تعديل أوفلاين مابقاش يضيع','كان فيه عطل خطير: رقم النسخة اللى الجهاز شغّال عليها بيبدأ من صفر كل مرة تفتح البرنامج، فأول ما النظام يلاقى أى نسخة على السحابة بيعتبرها أحدث وينزّلها فوق اللى على الجهاز. ولو كنت سجّلت حاجة والنت كان مقطوع، التعديل ده كان بيتمسح وقت الـrefresh من غير أى تحذير. من v62.22: كل حفظ بيترك علامة «لسه ماترفعش»، والعلامة مابتتشالش غير بعد رفع ناجح للسحابة، وبتظهر فى شارة أعلى الشاشة. ولما النت يرجع النظام بيرفع المعلّق لوحده — فى أول ثانية بعد الاتصال وكل دقيقة بعدها. ولو السحابة نزّلت نسخة أحدث والعلامة لسه موجودة، النظام بياخد <b>نسخة إنقاذ كاملة</b> من بيانات الجهاز قبل ما يدهسها، وبيطلّع شريط أحمر تحت فيه زرار «رجّع نسختى» وزرار تنزيلها ملف. ونسخ الإنقاذ (آخر عشرة) بتفضل متاحة فى الإعدادات تحت «مجلد حفظ النسخ».'],
   ['⏱️ تقرير مدد التأخير + تصليح حساباتها','مدد التأخير بتتحسب من تاريخ استحقاق كل قسط لحد ما يتسدّد، والمجموع بيتضاف لموعد التسليم وفقًا للبند العاشر. وكان فيها غلطتان: الأقساط اللى قيمتها صفر كانت بتتحسب تأخير — ودى بتتكرر فى الجداول ربع السنوية لأن الشهرين اللى بين كل دفعة بيتسجّلوا بصفر، فطلعت ٩,٥١٦ يوم وهمى فى ١١ عقد؛ والعميل اللى بيسدّد ٣ أقساط مع بعض كل ربع سنة كان كل شهر فيهم بيتحسب متأخر لوحده. من v62.21 القسط الصفرى مابيتحسبش، وفى ملف العميل فيه مفتاح «يسدد ٣ أقساط مع بعض كل ربع سنة» بيخلّى الاستحقاق على آخر شهر فى الربع. واتضاف تقرير «مدد التأخير في السداد» فى بوابة التقارير، بيعرض عمودين: «تراكمي» وهو مجموع أيام كل قسط على حدة — وده الرقم اللى فى ملف العميل والإيصالات — و«المدة الفعلية» وهى عدد الأيام اللى كان على العميل فيها قسط متأخر، والأقساط المتأخرة فى نفس الفترة بتتحسب مرة واحدة. الفرق بينهم كبير، فاللى هيتسند عليه فى تأجيل التسليم لازم يتحدد بوضوح.'],
   ['🧰 الجدول الزمني — إضافات v62.16','أربع حاجات اتضافت للبوابة. «➕ بند رئيسى» بيعمل مجموعة جديدة باسم من عندك، وتقدر تغيّر اسمها بالقلم أو تمسحها وهى فاضية؛ وكل بند جنبه قايمة صغيرة تنقله لمجموعة تانية من غير ما تكتبه من أول. والشهور بقت مدى محفوظ له زرارين «◀ شهر» و«شهر ▶» تمدّ بيهم الفترة قدّام أو ورا، والشهر الفاضى بيظهر بخاناته جاهزة للكتابة — قبل كده الشهر اللى مفيهوش أرقام مكانش بيظهر خالص فمكانش فيه مكان تكتب فيه؛ والشهر اللى فيه أرقام مش بيتشال مهما ضغطت. و«📤 تصدير Excel» بيطلّع الجدول بنفس تنسيق ملف الاستيراد بالظبط، فتقدر تعدّل فى Excel وترجّعه تانى من غير أى تحويل. وأعمدة البند والعمارة وإجمالي البند بقت متثبّتة مع السكرول الأفقى، وشريط السكرول اتنقل فوق تحت سطر العناوين بدل آخر الجدول.'],
   ['📁 مجلد حفظ النسخ بقى يقول الحقيقة','اسم المجلد بيتخزّن فى الإعدادات وبيسافر مع النسخ والسحابة، لكن إذن المجلد نفسه بيعيش فى المتصفح ده وحده ومابيسافرش ومابيتنقلش. فكان ممكن تلاقى الاسم مكتوب فى الإعدادات والنسخ بتنزل فى الداونلود من غير أى تفسير، لأن الكود كان بيبلع أى فشل بصمت. من v62.16: لو المتصفح رفض يفتكر المجلد بيتقالك بالنص وبسبب الرفض، والمجلد بيتمسك فى الذاكرة للجلسة الحالية فالنسخ اليدوية بتروح له برضه، والإعدادات بتعرض الحالة الحقيقية — شغّال، أو للجلسة دى بس، أو مفيش مجلد — ولما النسخة تنزل فى الداونلود الرسالة بتقول السبب. والنسخة اليومية التلقائية بتتحفظ فى نفس المجلد زى اليدوية — هى مربوطة بأول ضغطة ليك فى البرنامج، فالمتصفح بيديها الإذن عادى. وبقت تاخد مجلد الجلسة كمان، فمابتسكتش لو المخزن الدائم رفض.'],
@@ -21537,6 +21557,73 @@ function apSetAttUrl(key,url){
     cloudUser = null; badge('off', '🔒 خرجت');
   };
 
+  /* ======== v62.22: حارس التعديلات غير المرفوعة ========
+     كان myRev بيبدأ من صفر كل تشغيل، فأى نسخة على السحابة تُعتبر أحدث
+     وتُنزَّل فوق اللى على الجهاز — حتى لو فيه تعديل اتعمل أوفلاين وماترفعش.
+     دلوقتى: أى حفظ بيترك علامة، والعلامة بتتشال بعد أول رفع ناجح؛
+     ولو جه تنزيل والعلامة لسه موجودة، بناخد نسخة إنقاذ كاملة قبل ما ندهس. */
+  const AP_PEND='ap_cloud_pending';
+  window.apPendingSet = function(at){ try{ localStorage.setItem(AP_PEND, String(at||new Date().toISOString())); }catch(e){} badgePend(); };
+  window.apPendingClear = function(){ try{ localStorage.removeItem(AP_PEND); }catch(e){} };
+  window.apPendingGet = function(){ try{ return localStorage.getItem(AP_PEND)||''; }catch(e){ return ''; } };
+  function badgePend(){
+    if(!window.apPendingGet || !window.apPendingGet()) return;
+    badge('wait','⏳ لسه ماترفعش','فيه تعديلات على الجهاز ده لم تصل السحابة بعد');
+  }
+  async function apStashLocal(why){
+    try{
+      const str=JSON.stringify(window.apGetDB());
+      const key='ap_recover_'+Date.now();
+      await idbSetKV(key,str);
+      let idx=[]; try{ idx=JSON.parse(localStorage.getItem('ap_recover_idx')||'[]'); }catch(e){}
+      idx.unshift({key:key,at:new Date().toISOString(),why:why||'',
+                   size:str.length, savedAt:(window.apGetDB()||{}).savedAt||''});
+      idx=idx.slice(0,10);
+      try{ localStorage.setItem('ap_recover_idx',JSON.stringify(idx)); }catch(e){}
+      return key;
+    }catch(e){ console.error('stash',e); return null; }
+  }
+  window.apRecoverList=function(){ try{ return JSON.parse(localStorage.getItem('ap_recover_idx')||'[]'); }catch(e){ return []; } };
+  window.apRecoverRestore=async function(key){
+    const str=await idbGetKV(key);
+    if(!str) { if(window.toast) toast('نسخة الإنقاذ مش موجودة','err'); return; }
+    const obj=JSON.parse(str);
+    window.apAdoptDB(obj);
+    if(typeof save==='function') save();
+    if(window.toast) toast('اترجّعت نسخة الإنقاذ — راجعها وارفعها للسحابة','ok');
+  };
+  window.apRecoverDownload=async function(key){
+    const str=await idbGetKV(key); if(!str) return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([str],{type:'application/json'}));
+    a.download='AquaPearl_Recovery_'+key.replace('ap_recover_','')+'.json'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  };
+  function apLossBanner(key){
+    let el=document.getElementById('apLossBar');
+    if(!el){
+      el=document.createElement('div'); el.id='apLossBar'; el.className='no-print';
+      el.style.cssText='position:fixed;inset-inline:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;'+
+        'padding:10px 14px;font-size:13.5px;font-weight:700;display:flex;gap:10px;align-items:center;'+
+        'flex-wrap:wrap;justify-content:center;box-shadow:0 -2px 12px rgba(0,0,0,.25)';
+      document.body.appendChild(el);
+    }
+    el.innerHTML='⚠️ فيه تعديلات اتعملت على الجهاز ده وماوصلتش السحابة، والسحابة نزّلت نسخة أحدث فوقها. '+
+      '<b>اتحفظت نسخة إنقاذ كاملة</b> — مفيش حاجة ضاعت.'+
+      ' <button class="btn sm green" style="padding:3px 10px" onclick="apRecoverRestore(\''+key+'\')">↩️ رجّع نسختى</button>'+
+      ' <button class="btn sm ghost" style="padding:3px 10px;background:#fff" onclick="apRecoverDownload(\''+key+'\')">⬇️ نزّلها ملف</button>'+
+      ' <button class="btn sm ghost" style="padding:3px 10px;background:#fff" onclick="document.getElementById(\'apLossBar\').remove()">إخفاء</button>';
+  }
+  /* لما النت يرجع: ارفع المعلّق الأول قبل أى تنزيل */
+  window.apFlushPending = function(){
+    if(!window.apPendingGet || !window.apPendingGet()) return;
+    if(typeof window.apCloudPushNow==='function') { try{ window.apCloudPushNow(); }catch(e){} }
+  };
+  try{
+    window.addEventListener('online', function(){ setTimeout(window.apFlushPending,1200); });
+    setInterval(function(){ if(navigator.onLine) window.apFlushPending(); }, 60000);
+  }catch(e){}
+
   /* ---------------- القراءة ---------------- */
   let listening = false;
   function listen() {
@@ -21558,6 +21645,12 @@ function apSetAttUrl(key,url){
       if (!raw) { badge(isCloudAdmin() ? 'on' : 'ro', isCloudAdmin() ? '☁️ متصل' : '👁 قراءة فقط'); return; }
       const txt = await gzUnpack(raw);
       const obj = (typeof txt === 'string') ? JSON.parse(txt) : raw;
+      /* v62.22: لو لسه فيه تعديل محلى ماترفعش — جرّب ترفعه الأول،
+         ولو السحابة أحدث فعلاً خُد نسخة إنقاذ قبل ما تدهس. */
+      let stashKey=null;
+      if (window.apPendingGet && window.apPendingGet()) {
+        stashKey = await apStashLocal('نسخة محلية لم تُرفع قبل تحديث من السحابة');
+      }
       pulling = true;
       window.apAdoptDB(obj);
       myRev = rev;
@@ -21565,7 +21658,11 @@ function apSetAttUrl(key,url){
       badge(isCloudAdmin() ? 'on' : 'ro',
         (isCloudAdmin() ? '☁️ متصل' : '👁 قراءة فقط'),
         'آخر تحديث من: ' + ((meta && meta.by) || '—'));
-      if (window.toast) toast('تم تحديث البيانات من السحابة', 'ok');
+      if (stashKey) {
+        window.apPendingClear();
+        apLossBanner(stashKey);
+        if (window.toast) toast('⚠️ نزلت نسخة من السحابة فوق تعديلات محلية — اتحفظت نسخة إنقاذ', 'err');
+      } else if (window.toast) toast('تم تحديث البيانات من السحابة', 'ok');
     } catch (e) {
       pulling = false;
       console.error('cloud pull', e);
@@ -21609,6 +21706,7 @@ function apSetAttUrl(key,url){
           meta: { rev: nextRev, at: new Date().toISOString(), by: (cloudUser && cloudUser.email) || '', ver: (window.APP_VER || '') }
         });
       }catch(err){ myRev = prevRev; throw err; }
+      if (window.apPendingClear) window.apPendingClear();   /* v62.22 */
       badge('on', '☁️ متصل', 'آخر رفع: ' + new Date().toLocaleTimeString('ar-EG'));
       /* v61.16: حدِّث مساحات العملاء بعد كل حفظ */
       syncAccess().catch(() => {});
