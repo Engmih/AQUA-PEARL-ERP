@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.5 (المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.5.1 (أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -185,7 +185,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js"></script>
+<script src="data.js?v=1.5.1"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -338,7 +338,7 @@ const ENV=window.SR_ENV||{ext:1300,houses:[],hw:[]};
   const gm=new THREE.MeshLambertMaterial({color:0xcdbd9b});
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(ENV.ext*2,ENV.ext*2),gm);
   ground.rotation.x=-Math.PI/2; ground.position.y=-0.4; ground.receiveShadow=SHADOWS; scene.add(ground);
-  new THREE.TextureLoader().load('ground.jpg?v=1',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); gm.map=t; gm.color.set(0xffffff); if(!RT) gm.color.multiplyScalar(1.22); gm.needsUpdate=true; need(); });
+  new THREE.TextureLoader().load('ground.jpg?v=1.5.1',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); gm.map=t; gm.color.set(0xffffff); if(!RT) gm.color.multiplyScalar(1.22); gm.needsUpdate=true; need(); });
   /* بيوت الأحياء */
   const H=ENV.houses||[];
   if(H.length){
@@ -451,7 +451,7 @@ function detailTex(kind){
 const DETAIL={grass:{map:detailTex('grass'),scale:2.6,amt:1.0},asphalt:{map:detailTex('asphalt'),scale:3.5,amt:0.85},paving:{map:detailTex('paving'),scale:4.8,amt:0.7}};
 /* الإضاءة المحسوبة مسبقًا: ضل الشمس + الظل الناعم، مقاس على حدود الموقع بالمتر */
 const LM={tex:null,rect:new THREE.Vector4(-166,-162,332,324)};
-LM.tex=new THREE.TextureLoader().load('lightmap.jpg?v=1',()=>need());
+LM.tex=new THREE.TextureLoader().load('lightmap.jpg?v=1.5.1',()=>need());
 LM.tex.flipY=false; LM.tex.colorSpace=THREE.NoColorSpace; LM.tex.wrapS=LM.tex.wrapT=THREE.ClampToEdgeWrapping;
 function bakeInject(m,kind){
   const D=kind?DETAIL[kind]:null;
