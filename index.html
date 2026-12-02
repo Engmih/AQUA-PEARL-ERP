@@ -2077,7 +2077,7 @@ var AP_NOSW = false;
      من الإنترنت مرة واحدة عشان يشوف آخر نسخة فورًا. */
   if (/[?&]nosw=1/.test(location.search || '')) {
     Promise.all(jobs).then(function () {
-      setTimeout(function () { location.replace('./index.html'); }, 400);
+      setTimeout(function () { location.replace('./'); }, 400);   /* v62.26: من غير index.html — كلاودفلير بيحوّلها وسفارى بيرفض */
     });
   }
 })();
@@ -2092,6 +2092,7 @@ if (!AP_NOSW && 'serviceWorker' in navigator && location.protocol.startsWith('ht
            بيضمن إن ملف النظام نفسه يتجاب من السيرفر مش من المخزن. */
         try { reg.update(); } catch (e) {}
         setTimeout(function () { try { reg.update(); } catch (e) {} }, 20000);
+        apQuickVer(reg);
         /* ولما المستخدم يرجّع التطبيق قدامه بعد ما يكون سايبه */
         document.addEventListener('visibilitychange', function () {
           if (document.visibilityState === 'visible') {
@@ -2101,6 +2102,46 @@ if (!AP_NOSW && 'serviceWorker' in navigator && location.protocol.startsWith('ht
       })
       .catch(function(e){ console.warn('SW', e); });
   });
+  /* =================================================================
+     v62.26 — معرفة التحديث فى أقل من ثانية
+     ملف version.json صغير (أقل من كيلو) فيه رقم آخر نسخة على السيرفر.
+     أول ما التطبيق يفتح بيسأل عليه؛ لو فيه نسخة أحدث بيطلّع «جارى
+     التحديث…» ويطلب من الـSW ينزّل الملف الجديد، وأول ما يخلص بيعيد
+     التحميل. قبل كده كان لازم يستنى تنزيل الـ٣.٥ ميجا كله عشان يعرف،
+     واللى بيفتح ويقفل فى ثوانى مكانش بيلحق أبدًا.
+     • بيشتغل بس لو السيرفر أحدث (مش أقدم) — فلو version.json اتنسى
+       مايحصلش لفّ.
+     • مرة واحدة فى الجلسة لكل نسخة.
+     • لو التطبيق اتفتح من ١٥ ثانية أو المستخدم بدأ يكتب، مابيقاطعوش —
+       الشريط العادى هو اللى بيظهر.
+     ================================================================= */
+  function apVerNum(v) { var m = String(v || '').match(/(\d+)\.(\d+)/); return m ? (+m[1]) * 1000 + (+m[2]) : 0; }
+  var AP_QV_ON = false;
+  function apQuickVer(reg) {
+    try {
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.v || typeof APP_VER === 'undefined') return;
+          if (apVerNum(j.v) <= apVerNum(APP_VER)) return;
+          try { if (sessionStorage.getItem('apQV') === j.v) return; sessionStorage.setItem('apQV', j.v); } catch (e) {}
+          if (Date.now() - AP_BOOT_T > 15000 || AP_TYPED) return;
+          AP_QV_ON = true;
+          var o = document.createElement('div'); o.id = 'apQV';
+          o.setAttribute('style', 'position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;' +
+            'background:rgba(9,30,48,.92);color:#fff;font-family:inherit;font-size:17px;text-align:center;padding:24px');
+          o.innerHTML = '<div><div style="font-size:38px;margin-bottom:10px">⬆️</div>جارى التحديث للنسخة الجديدة ' + String(j.v).replace(/[<>&]/g, '') +
+            '…<div style="font-size:13px;opacity:.7;margin-top:8px">ثوانى وهيفتح لوحده</div></div>';
+          (document.body || document.documentElement).appendChild(o);
+          var done = function () { try { sessionStorage.setItem('apAutoUpd', '1'); sessionStorage.setItem('apAutoUpdShow', '1'); } catch (e) {} location.reload(); };
+          navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && (e.data.type === 'ap-doc-ready' || e.data.type === 'ap-update-ready')) done(); });
+          try { if (navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ type: 'ap-refresh-doc' }); else done(); } catch (e) { done(); }
+          try { reg && reg.update(); } catch (e) {}
+          /* لو مفيش رد خلال ٣٥ ثانية (نت ضعيف) بنسيبه يكمّل على النسخة الحالية */
+          setTimeout(function () { var x = document.getElementById('apQV'); if (x) x.remove(); AP_QV_ON = false; }, 35000);
+        }).catch(function () {});
+    } catch (e) {}
+  }
   /* نسأل الـSW لو كان لقى تحديث قبل ما الصفحة تخلص تحميل */
   navigator.serviceWorker.ready.then(function (reg) {
     var ask = function () { try { if (reg.active) reg.active.postMessage({ type: 'ap-check-update' }); } catch (e) {} };
@@ -5366,7 +5407,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.25';
+const APP_VER  = 'v62.26';
 const APP_BUILD= '2026-11-09';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم

@@ -38,11 +38,24 @@
    غيرها — فالأجهزة اللى فيها ملف ناقص دلوقتى بتصلّح نفسها من غير
    أى تدخل.
    ===================================================================== */
-const VER   = 'v62.25';
+const VER   = 'v62.26';
 const CACHE = 'aqua-pearl-erp-' + VER;   /* الأيقونات والوسائط — يتغيّر مع النسخة */
 const DOC   = 'aqua-pearl-doc';          /* ملف النظام — ثابت لا يُمسح أبدًا */
 const PLANS = 'aqua-pearl-plans';        /* المخططات (٩ ميجا) — ثابت كذلك */
 const DOC_KEY = './index.html';
+/* v62.26 — «Response served by service worker has redirections»
+   كلاودفلير بيحوّل /index.html → / (تحويل 308). الرد اللى بيتجاب بعد
+   تحويل بيبقى معلَّم redirected=true، وسفارى بيرفض يعرض أى رد معلَّم
+   كده لصفحة، فيطلّع الرسالة البيضا دى. وكان الملف المحفوظ على الجهاز
+   نفسه معلَّم كده لأننا كنا بنزّله من ./index.html.
+   clean() بتبنى نسخة نضيفة من نفس الرد من غير العلامة. */
+function clean(r) {
+  try {
+    if (!r || !r.redirected) return r;
+    return new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers });
+  } catch (e) { return r; }
+}
+const DOC_URL = './';   /* بننزّل من الجذر مباشرة — مفيش تحويل أصلًا */
 /* v61.99: مفتاح تخزين مؤقت. النسخة الجديدة بتتكتب عليه الأول، وما
    تتنقلش لمكانها الأصلى غير بعد ما تتحقق إنها كاملة. كده النسخة
    الشغّالة على الجهاز مابتتلمسش أبدًا قبل ما يبقى فيه بديل سليم.
@@ -180,12 +193,19 @@ self.addEventListener('install', e => {
         const old = await cacheMatch(DOC, DOC_KEY);
         if (old) have = await docCheckStream(old.clone());
       } catch (e1) {}
+      /* v62.26: لو المحفوظة أقدم من النسخة دى، بننزّل الجديدة قبل ما نشتغل —
+         من غيرها الجهاز اللى عليه نسخة قديمة كان بيتحدّث الـSW ويفضل يعرض
+         ملف النظام القديم لحد ما التحميل فى الخلفية يلحق، وده مابيلحقش
+         لو العميل بيفتح ويقفل فى ثوانى (الآيفون بيوقّف كل حاجة لما يتقفل). */
+      if (have && have !== VER) {
+        try { const r0 = await fetch(DOC_URL, { cache: 'no-cache' }); if (r0 && r0.ok) { const v0 = await docStageAndPromote(r0); if (v0) have = v0; } } catch (e0) {}
+      }
       if (!have) {
         /* v61.97: من غير cache:'reload'. ريلود كانت بتجبر تنزيلة جديدة
            من السيرفر رغم إن المتصفح لسه نازّل نفس الملف من ثانية عشان
            يعرض الصفحة — يعنى ٣.٥ ميجا مرتين فى نفس اللحظة على أول فتحة.
            من غيرها بياخدها من مخزن المتصفح. */
-        const r = await fetch(DOC_KEY);
+        const r = await fetch(DOC_URL);
         if (r && r.ok) await docStageAndPromote(r);
       }
     } catch (e2) {}
@@ -207,11 +227,36 @@ self.addEventListener('activate', e => {
       ));
     } catch (e2) {}
     try { await self.clients.claim(); } catch (e3) {}
+    /* v62.26: الصفحات اللى لسه شغّالة بنسخة قديمة:
+       • المقفولة/فى الخلفية بنعيد تحميلها بهدوء — محدش بيكتب فيها،
+         فلما العميل يرجعلها يلاقيها متحدّثة.
+       • الظاهرة قدام المستخدم مابنلمسهاش — بنبعتلها «فيه تحديث» وهى
+         بتقرر (بتحدّث لوحدها لو لسه فاتحة ومابدأش شغل، أو بتطلّع الشريط). */
+    try {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const c of all) {
+        try {
+          if (c.visibilityState === 'hidden' && typeof c.navigate === 'function') {
+            const u = new URL(c.url); if (/\/index\.html$/.test(u.pathname)) u.pathname = u.pathname.replace(/index\.html$/, '');
+            await c.navigate(u.href);
+          } else c.postMessage({ type: 'ap-update-ready' });
+        } catch (e4) {}
+      }
+    } catch (e5) {}
   })());
 });
 
 self.addEventListener('message', e => {
   if (e.data === 'skipWaiting') self.skipWaiting();
+  /* v62.26: الصفحة عرفت من version.json إن فيه نسخة أحدث — ننزّلها دلوقتى ونقولها لما تخلص */
+  if (e.data && e.data.type === 'ap-refresh-doc') {
+    const src = e.source;
+    e.waitUntil((async () => {
+      let ver = null;
+      try { const r = await fetch(DOC_URL, { cache: 'no-cache' }); if (r && r.ok) ver = await docStageAndPromote(r); } catch (err) {}
+      try { if (ver && src) src.postMessage({ type: 'ap-doc-ready', ver }); } catch (err) {}
+    })());
+  }
   /* الصفحة بتسأل «فيه تحديث؟» — عشان لو الرسالة اتبعتت قبل ما الصفحة
      تخلص تحميل، ما تضيعش. */
   if (e.data && e.data.type === 'ap-check-update' && AP_UPD_READY) {
@@ -261,7 +306,7 @@ async function docStageAndPromote(res) {
   try {
     /* بنكتبه على القرص الأول، وبعدين بنقراه من القرص ونفحصه.
        مابنفحصش من نفس المجرى اللى ماشى للمتصفح — ده كان الغلط. */
-    await cachePut(DOC, DOC_TMP, res);
+    await cachePut(DOC, DOC_TMP, clean(res));
     const staged = await cacheMatch(DOC, DOC_TMP);
     if (staged) {
       ver = await docCheckStream(staged.clone());
@@ -361,7 +406,7 @@ async function handleDoc(evt, req) {
        no-cache مش بيمنع المخزن — بيخلّى المتصفح يتأكد من السيرفر
        الأول. لو مفيش جديد السيرفر بيرد «زى ما هى» (304) من غير ما
        ينزّل بايت، فمفيش أى تكلفة. */
-    net = fetch(req, { cache: 'no-cache' }).then(res => {
+    net = fetch(DOC_URL, { cache: 'no-cache' }).then(res => {
       if (!res || !res.ok) return null;
       /* v61.99: نسخة واحدة بس. قبل كده كنا بناخد نسختين ونسيب الأصل
          ماشى للمتصفح — يعنى تلات قُرّاء على نفس المجرى فى نفس الوقت
@@ -392,7 +437,7 @@ async function handleDoc(evt, req) {
       })());
     } catch (e) {}
     DOC_FAILS = 0;
-    return cached;
+    return clean(cached);
   }
 
   /* ٤ — مفيش محفوظة: دى الحالة اللى كانت بتعلّق الآيفون.
@@ -412,7 +457,7 @@ async function handleDoc(evt, req) {
   if (r && r.resp) {
     try { evt.waitUntil(Promise.resolve(r.ver).catch(() => null)); } catch (e) {}
     DOC_FAILS = 0;
-    return r.resp;
+    return clean(r.resp);
   }
 
   /* v62.03: صمّام أمان.
@@ -450,6 +495,8 @@ self.addEventListener('fetch', e => {
      ولا تخزين ولا أى تدخّل. المتصفح بيجيبها من السيرفر مباشرة مهما
      كان نظام التخزين ده بايظ أو قديم. دى الباب اللى مايتقفلش. */
   if (/\/fix\.html$/.test(path)) return;
+  /* v62.26: ملف رقم النسخة — من السيرفر دايمًا، عمره ما يتخزّن */
+  if (/\/version\.json$/.test(path)) return;
 
   /* v62.24: شاشة العرض /showroom/ تطبيق مستقل — مابنلمسهاش. من غير ده
      كان التنقّل لـ /showroom/ بيعتبر «مستند» ويرجّع النظام نفسه من المخزن. */
@@ -459,10 +506,10 @@ self.addEventListener('fetch', e => {
     e.respondWith((async () => {
       try {
         const r = await fetch(req);
-        if (r && r.ok) { cachePut(CACHE, req, r.clone()); return r; }
+        if (r && r.ok) { cachePut(CACHE, req, clean(r.clone())); return clean(r); }
       } catch (err) {}
       const hit = await cacheMatch(CACHE, req);
-      return hit || offlinePage();
+      return clean(hit) || offlinePage();
     })());
     return;
   }
@@ -481,8 +528,8 @@ self.addEventListener('fetch', e => {
   if (isDoc) {
     e.respondWith(
       handleDoc(e, req).catch(async () => {
-        try { const r = await fetch(req); if (r && r.ok) return r; } catch (err2) {}
-        try { const hit = await cacheMatch(DOC, DOC_KEY); if (hit) return hit; } catch (err3) {}
+        try { const r = await fetch(DOC_URL, { cache: 'no-cache' }); if (r && r.ok) return clean(r); } catch (err2) {}
+        try { const hit = await cacheMatch(DOC, DOC_KEY); if (hit) return clean(hit); } catch (err3) {}
         return offlinePage();
       })
     );
@@ -551,7 +598,7 @@ self.addEventListener('push', e => {
   const n = d.notification || d.data || {};
   const title = n.title || 'Aqua Pearl ERP';
   const body  = n.body  || '';
-  const url   = (d.data && d.data.url) || n.url || './index.html';
+  const url   = (d.data && d.data.url) || n.url || './';
   const tag   = (d.data && d.data.tag) || n.tag || 'aqua-pearl';
   e.waitUntil(self.registration.showNotification(title, {
     body: body,
@@ -568,7 +615,7 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const target = (e.notification.data && e.notification.data.url) || './index.html';
+  const target = (e.notification.data && e.notification.data.url) || './';
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {
