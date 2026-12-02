@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.7 (خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.9 (الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -185,7 +185,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js?v=1.7"></script>
+<script src="data.js?v=1.9"></script>
 <script src="pearl/pearl.js?v=1.7" defer></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
@@ -331,12 +331,27 @@ if(SHADOWS){
 }
 scene.add(sun); scene.add(sun.target);
 
+/* ---------- ماسك الساحة الغاطسة: أى سطح قديم فوقها بيتشال وقت الرسم ---------- */
+const SKM=(()=>{ const N=1024, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
+  g.fillStyle='#000'; g.fillRect(0,0,N,N); const SK=window.SR_SUNKEN||[];
+  if(SK.length>2){ g.fillStyle='#fff'; g.beginPath(); SK.forEach(([x,z],i)=>{ const u=(x+166)/332*N, v=(z+162)/324*N; i?g.lineTo(u,v):g.moveTo(u,v); }); g.closePath(); g.fill(); }
+  const t=new THREE.CanvasTexture(cv); t.flipY=false; t.colorSpace=THREE.NoColorSpace; t.minFilter=t.magFilter=THREE.NearestFilter; t.generateMipmaps=false; return t; })();
+function cutSunken(sh,yMax){
+  sh.uniforms.skMask={value:SKM};
+  if(!/varying vec3 vWPos;/.test(sh.vertexShader)){
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;');
+  }
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D skMask;')
+    .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n{ vec2 su=(vWPos.xz-vec2(-166.0,-162.0))/vec2(332.0,324.0); if(su.x>0.0&&su.x<1.0&&su.y>0.0&&su.y<1.0&&vWPos.y>-0.9&&vWPos.y<'+yMax.toFixed(1)+'&&texture2D(skMask,su).r>0.5) discard; }');
+}
 /* ---------- الأرض والمحيط: طريق سريع ومزارع وأحياء — مرسومة بنفس ترتيب الموقع الحقيقى ---------- */
 const ENV=window.SR_ENV||{ext:1300,houses:[],hw:[]};
 {
-  const far=new THREE.Mesh(new THREE.CircleGeometry(6000,64),new THREE.MeshLambertMaterial({color:0xcdbd9b}));
+  const farM=new THREE.MeshLambertMaterial({color:0xcdbd9b}); farM.onBeforeCompile=sh=>cutSunken(sh,3.2); farM.customProgramCacheKey=()=>'far-cut';
+  const far=new THREE.Mesh(new THREE.CircleGeometry(6000,64),farM);
   far.rotation.x=-Math.PI/2; far.position.y=-0.6; scene.add(far);
-  const gm=new THREE.MeshLambertMaterial({color:0xcdbd9b});
+  const gm=new THREE.MeshLambertMaterial({color:0xcdbd9b}); gm.onBeforeCompile=sh=>cutSunken(sh,3.2); gm.customProgramCacheKey=()=>'ground-cut';
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(ENV.ext*2,ENV.ext*2),gm);
   ground.rotation.x=-Math.PI/2; ground.position.y=-0.4; ground.receiveShadow=SHADOWS; scene.add(ground);
   new THREE.TextureLoader().load('ground.jpg?v=1.5.1',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); gm.map=t; gm.color.set(0xffffff); if(!RT) gm.color.multiplyScalar(1.22); gm.needsUpdate=true; need(); });
@@ -372,6 +387,50 @@ for(const poly of (window.SR_WATER||[])){
   const m=new THREE.Mesh(geo,waterMat); m.position.y=0.32; m.receiveShadow=SHADOWS; m.renderOrder=1;
   scene.add(m); transient.push(m);
 }
+
+/* ---------- الساحة الغاطسة والأكواريوم ---------- */
+(function(){
+  const SK=window.SR_SUNKEN; if(!SK||SK.length<3) return;
+  const D=4;   /* عمق الساحة */
+  /* رخام بيج */
+  const cv=document.createElement('canvas'); cv.width=cv.height=512; const g=cv.getContext('2d');
+  g.fillStyle='#e9dcc2'; g.fillRect(0,0,512,512);
+  for(let i=0;i<40;i++){ g.strokeStyle='rgba(170,150,120,'+(0.08+Math.random()*0.12)+')'; g.lineWidth=0.6+Math.random()*1.6; g.beginPath(); let x=Math.random()*512,y=Math.random()*512; g.moveTo(x,y); for(let k=0;k<6;k++){ x+=(Math.random()-0.3)*120; y+=(Math.random()-0.5)*80; g.lineTo(x,y);} g.stroke(); }
+  g.strokeStyle='rgba(150,135,110,0.35)'; g.lineWidth=1.5; for(let i=0;i<=4;i++){ g.beginPath(); g.moveTo(i*128,0); g.lineTo(i*128,512); g.stroke(); g.beginPath(); g.moveTo(0,i*128); g.lineTo(512,i*128); g.stroke(); }
+  const mt=new THREE.CanvasTexture(cv); mt.colorSpace=THREE.SRGBColorSpace; mt.wrapS=mt.wrapT=THREE.RepeatWrapping; mt.anisotropy=8;
+  const sh=new THREE.Shape(SK.map(([x,z])=>new THREE.Vector2(x,-z)));
+  const fg=new THREE.ShapeGeometry(sh); fg.rotateX(-Math.PI/2);
+  { const p=fg.attributes.position, uv=new Float32Array(p.count*2); for(let i=0;i<p.count;i++){ uv[i*2]=p.getX(i)/4; uv[i*2+1]=p.getZ(i)/4; } fg.setAttribute('uv',new THREE.BufferAttribute(uv,2)); }
+  const floor=new THREE.Mesh(fg,new THREE.MeshStandardMaterial({map:mt,color:0xcfbf9f,roughness:0.35,metalness:0,envMapIntensity:0.45}));
+  floor.position.y=-D; scene.add(floor);
+  /* الحيطان الساندة */
+  const wallMat=new THREE.MeshStandardMaterial({color:0xd9cdb5,roughness:0.8,side:THREE.DoubleSide});
+  const railMat=new THREE.MeshPhysicalMaterial({color:0x9fc6d6,roughness:0.05,transparent:true,opacity:0.35,side:THREE.DoubleSide,depthWrite:false});
+  const pos=[],rp=[];
+  for(let i=0;i<SK.length;i++){ const [x0,z0]=SK[i],[x1,z1]=SK[(i+1)%SK.length];
+    pos.push(x0,-D,z0, x1,-D,z1, x1,0.15,z1,  x0,-D,z0, x1,0.15,z1, x0,0.15,z0);
+    rp.push(x0,0.15,z0, x1,0.15,z1, x1,1.1,z1,  x0,0.15,z0, x1,1.1,z1, x0,1.1,z0); }
+  const wg=new THREE.BufferGeometry(); wg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); wg.computeVertexNormals();
+  scene.add(new THREE.Mesh(wg,wallMat));
+  const rg=new THREE.BufferGeometry(); rg.setAttribute('position',new THREE.Float32BufferAttribute(rp,3)); rg.computeVertexNormals();
+  const rail=new THREE.Mesh(rg,railMat); rail.renderOrder=2; scene.add(rail); transient.push(rail);
+  /* الأكواريوم: أسطوانة إزاز فى النص فيها مية وسمك */
+  let cx=0,cz=0; SK.forEach(([x,z])=>{cx+=x;cz+=z;}); cx/=SK.length; cz/=SK.length;
+  const R=4.2, H=D+0.4;
+  const water=new THREE.Mesh(new THREE.CylinderGeometry(R*0.97,R*0.97,H-0.3,48),new THREE.MeshPhysicalMaterial({color:0x1aa3c8,roughness:0.1,transparent:true,opacity:0.72,envMapIntensity:1.2}));
+  water.position.set(cx,-D+(H-0.3)/2,cz); scene.add(water);
+  const glass=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,48,1,true),new THREE.MeshPhysicalMaterial({color:0xe8f6fb,roughness:0.02,clearcoat:1,transparent:true,opacity:0.25,envMapIntensity:2,side:THREE.DoubleSide,depthWrite:false}));
+  glass.position.set(cx,-D+H/2,cz); glass.renderOrder=2; scene.add(glass); transient.push(glass);
+  const cap=new THREE.Mesh(new THREE.TorusGeometry(R,0.12,8,48),new THREE.MeshStandardMaterial({color:0x7a8a94,metalness:0.6,roughness:0.3}));
+  cap.rotation.x=Math.PI/2; cap.position.set(cx,-D+H,cz); scene.add(cap);
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(R+0.3,R+0.3,0.35,48),new THREE.MeshStandardMaterial({color:0x6d7780,roughness:0.6}));
+  base.position.set(cx,-D+0.17,cz); scene.add(base);
+  const fishG=new THREE.ConeGeometry(0.18,0.6,6); fishG.rotateZ(Math.PI/2);
+  const fish=new THREE.InstancedMesh(fishG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.4}),28);
+  const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(),pp=new THREE.Vector3(),sc=new THREE.Vector3(1,1,1),col=new THREE.Color();
+  for(let i=0;i<28;i++){ const a=Math.random()*6.28, r=Math.random()*R*0.8; pp.set(cx+Math.cos(a)*r,-D+0.6+Math.random()*(H-1.4),cz+Math.sin(a)*r); q.setFromEuler(e.set(0,Math.random()*6.28,0)); sc.setScalar(0.7+Math.random()*0.8); m4.compose(pp,q,sc); fish.setMatrixAt(i,m4); fish.setColorAt(i,col.set([0xff8c1a,0xffd23f,0xff5a5f,0x4fc3f7][i%4])); }
+  scene.add(fish);
+})();
 
 /* =====================================================================
    العمارات: أحجام شفافة للّمس + شريط الدور
@@ -429,7 +488,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=({pc:'site_hd.glb?v=2',screen:'site_md.glb?v=2',phone:'site.glb?v=2'})[QS.get('q')||PROFILE]||'site.glb?v=2';
+const MODEL=({pc:'site_hd.glb?v=5',screen:'site_md.glb?v=5',phone:'site.glb?v=5'})[QS.get('q')||PROFILE]||'site.glb?v=5';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
@@ -472,6 +531,7 @@ function bakeInject(m,kind){
   diffuseColor*=sampledDiffuseColor; }
 #endif`);
     if(D) sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float up=smoothstep(0.72,0.9,abs(wn.y)); vec3 det=texture2D(detailMap,vWPos.xz/detailScale).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*det*1.98,up*detailAmt); }');
+    cutSunken(sh,3.2);
     if(!RT) sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',
 `{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));
    float up=smoothstep(0.6,0.85,abs(wn.y));
@@ -505,6 +565,10 @@ loader.load(MODEL,g=>{
       const gm=new THREE.MeshPhysicalMaterial({color:0x8aa8ba,metalness:0.0,roughness:0.05,envMapIntensity:1.6,transparent:true,opacity:0.6,clearcoat:1,clearcoatRoughness:0.03,side:THREE.DoubleSide,depthWrite:false,flatShading:true});   /* الموديل من غير normals: لازم flatShading وإلا الإزاز يطلع إسود */
       o.material=gm; o.renderOrder=2; o.castShadow=false; transient.push(o);
     } else {
+      if(m.name==='pool'){   /* حمامات السباحة على الأسطح */
+        const pm=new THREE.MeshPhysicalMaterial({color:0x35c2dc,roughness:0.06,metalness:0,clearcoat:1,clearcoatRoughness:0.04,envMapIntensity:1.4,flatShading:true});
+        o.material=pm; o.castShadow=false; bakeInject(pm,null); return;
+      }
       if(m.map&&m.userData&&m.userData.tileM){ m.map.anisotropy=8; m.envMapIntensity=0.45; m.roughness=0.82; bakeInject(m,null); }
       else { remapColor(m.color); m.envMapIntensity=0.45; m.roughness=0.82; addDetail(m); }
     }
