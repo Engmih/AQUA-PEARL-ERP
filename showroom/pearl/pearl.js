@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.6';
+const V='?v=1.7';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
 const nf=new Intl.NumberFormat('ar-EG');
 
@@ -49,7 +49,7 @@ body.pOpen #pBub{max-width:min(400px,calc(100vw - var(--pw)*.58 - min(470px,92vw
   #pBub{font-size:15px;max-width:62vw}
   #pMic{width:54px;height:54px}
   .pChip{font-size:13px;padding:9px 12px}
-  .pChip.x{display:none}
+  .pChip.pcx{display:none}
 }`;
 const st=document.createElement('style'); st.textContent=css; document.head.appendChild(st);
 
@@ -72,7 +72,7 @@ bar.innerHTML='<button id="pMic" aria-label="اتكلم مع مستر بيرل">
   '<div id="pType"><input placeholder="اكتب سؤالك…" /><button>اسأل</button></div>';
 document.body.appendChild(bar);
 const CHIPS=['عايز شقة على اللاجون','أرخص شقة متاحة','شقة ١٥٠ متر','إيه المتاح فى B07','إنت مين؟'];
-CHIPS.forEach((t,i)=>{ const b=document.createElement('button'); b.className='pChip'+(i>2?' x':''); b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(t); }; bar.appendChild(b); });
+CHIPS.forEach((t,i)=>{ const b=document.createElement('button'); b.className='pChip'+(i>2?' pcx':''); b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(t); }; bar.appendChild(b); });
 document.documentElement.style.setProperty('--legendL','calc(var(--pw, 300px) * 0 + 16px)');
 const legend=document.getElementById('legend'); if(legend) legend.style.display='none';
 
@@ -139,6 +139,7 @@ function parse(q){
   let m=t.match(/\bb\s*-?\s*0*(\d{1,3})\b/)||t.match(/(?:عماره|عمارة|مبني|مبنى|بلوك|بي)\s*(?:رقم\s*)?0*(\d{1,3})/);
   if(!m){ for(const [w,n] of Object.entries(NUMW)){ if(new RegExp('(?:عماره|مبني)\\s*(?:رقم\\s*)?'+w).test(t)){ m=[0,String(n)]; break; } } }
   if(m) r.bld=+m[1];
+  if(/\bmall\b|المول|مول/.test(t)) r.bldCode='MALL';
   // إطلالة
   if(/لاجون|لاجوون|لاغون|بحير|بحيره|ميه|مياه|lagoon|قناه|كريستال/.test(t)) r.view='lagoon';
   else if(/ناصيه|كورنر|corner|زاويه/.test(t)) r.view='corner';
@@ -187,8 +188,8 @@ function answer(q){
   if(r.greet&&!r.want&&r.bld==null&&!r.view){ return say('أهلاً بيك فى أكوا بيرل سيتى! تحب تشوف شقق على اللاجون، ولا بمساحة معينة؟',{pose:'wave'}); }
   let L=U.filter(u=>u.s==='a');
   let bld=null;
-  if(r.bld!=null){
-    const code='B'+String(r.bld).padStart(2,'0'); const code2='B'+r.bld;
+  if(r.bld!=null||r.bldCode){
+    const code=r.bldCode||('B'+String(r.bld).padStart(2,'0')); const code2=r.bldCode||('B'+r.bld);
     bld=SR.BLD.find(b=>b.code===code||b.code===code2||b.units.indexOf(code)>=0||b.units.indexOf(code2)>=0);
     if(!bld){ return say('مش لاقى عمارة بالرقم ده على الماكيت. جرّب تقولّى مثلاً عمارة ٧ أو B07.',{pose:'think'}); }
     L=L.filter(u=>bld.units.indexOf(u.b)>=0);
@@ -198,13 +199,15 @@ function answer(q){
   if(r.fin) L=L.filter(u=>String(u.fin).includes(r.fin));
   if(r.area) L=L.filter(u=>u.a&&Math.abs(u.a-r.area)<=15);
   if(r.budget) L=L.filter(u=>u.p&&u.p<=r.budget*1.03);
-  const nothingAsked=r.bld==null&&!r.view&&r.floor==null&&!r.fin&&!r.area&&!r.budget&&!r.sort&&!r.count;
+  const nothingAsked=r.bld==null&&!r.bldCode&&!r.view&&r.floor==null&&!r.fin&&!r.area&&!r.budget&&!r.sort&&!r.count;
   if(nothingAsked&&!r.want){
     if(window.PEARL_AI_URL) return askAI(q);
     return say('ممكن تسألنى مثلاً: «عايز شقة على اللاجون»، أو «أرخص شقة»، أو «شقة ١٥٠ متر فى الدور الأول».',{pose:'think'});
   }
   if(!L.length){
-    if(bld){ SR.selectBuilding(bld); SR.setAvailOnly(true); }
+    if(bld){ SR.selectBuilding(bld); SR.setAvailOnly(true);
+      const anyAv=SR.UNITS().some(u=>u.s==='a'&&bld.units.indexOf(u.b)>=0);
+      if(!anyAv&&!r.view&&r.floor==null&&!r.fin&&!r.area&&!r.budget) return pointAt(bld,(bld.code==='MALL'?'المول':'عمارة '+bld.code)+' كامل العدد، كل وحداته اتباعت. تحب أوريك المتاح فى عمارة تانية؟'); }
     return say('للأسف مفيش وحدات متاحة بالمواصفات دى دلوقتى.'+(r.area?' جرّب مساحة قريبة.':r.budget?' جرّب ميزانية أعلى شوية.':' جرّب تغيّر الطلب شوية.'),{pose:'think'});
   }
   if(r.sort==='priceAsc') L.sort((a,b)=>(a.p||9e12)-(b.p||9e12));
@@ -229,7 +232,7 @@ function answer(q){
   if(groups.length===1){
     const f=r.floor!=null?r.floor:mode(groups[0][1].map(u=>u.f));
     goTo(top,f,[top]);
-    const txt='فى عمارة '+top.code+' عندنا '+cnt(total)+descr(r)+(as.length?'، من '+nf.format(Math.min(...as))+' لـ '+nf.format(Math.max(...as))+' متر':'')+(ps.length?'، تبدأ من '+fmtM(Math.min(...ps)):'')+'. دوس على أى وحدة تشوف البلان بتاعها.';
+    const txt=(top.code==='MALL'?'فى المول':'فى عمارة '+top.code)+' عندنا '+cnt(total)+descr(r)+(as.length?(Math.min(...as)===Math.max(...as)?'، بمساحة '+nf.format(as[0])+' متر':'، من '+nf.format(Math.min(...as))+' لـ '+nf.format(Math.max(...as))+' متر'):'')+(ps.length?'، تبدأ من '+fmtM(Math.min(...ps)):'')+'. دوس على أى وحدة تشوف البلان بتاعها.';
     return pointAt(top,txt,speakable(txt,ps));
   }
   goTo(top,r.floor!=null?r.floor:mode(groups[0][1].map(u=>u.f)),list.slice(0,6));
