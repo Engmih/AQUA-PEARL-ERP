@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.13 (رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.14 (رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -157,7 +157,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div id="labels"></div>
 
 <div id="top">
-  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.13</span></small></div></div>
+  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.14</span></small></div></div>
   <div class="sp"></div>
   <div id="live" title=""><i></i><span>—</span></div>
   <button class="tbtn" id="bAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">كل المتاح</span></button>
@@ -262,8 +262,9 @@ async function pullLive(){
    المشهد
    ===================================================================== */
 const canvas=$('#c');
-/* logarithmicDepthBuffer: الأسطح اللى فوق بعض بالسنتيمترات فى الموديل مابقتش تترعش */
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',logarithmicDepthBuffer:true});
+/* v1.14: من غير logarithmicDepthBuffer — كان بيلغى polygonOffset (ترتيب الأسطح المتطابقة) فالرعشة فضلت.
+   بدله: near=6 بيدّى دقة عمق ٢ مم على بعد ٤٠٠ متر */
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
 /* الشاشة الـ 4K بنرسم عليها Full HD وهى بتكبّر — من مسافة مايبانش فرق، والسرعة ٤ أضعاف */
 const DPR=PROFILE==='screen'?Math.max(1,Math.min(devicePixelRatio,1920/Math.max(innerWidth,innerHeight))):Math.min(devicePixelRatio,PROFILE==='phone'?1.6:1.5);
 renderer.setPixelRatio(DPR);
@@ -282,7 +283,7 @@ const scene=new THREE.Scene();
 const FOG=0xcdd8de;
 scene.fog=new THREE.Fog(FOG,900,3400);
 
-const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,2,6000);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,6,6000);
 const HOME={pos:new THREE.Vector3(255,215,250),tgt:new THREE.Vector3(-25,0,-15)};
 if(innerWidth<innerHeight){ HOME.pos.sub(HOME.tgt).multiplyScalar(1.75).add(HOME.tgt); }
 /* اللوحة بتغطى جزء من الشاشة: نزق الصورة نفسها للجزء الفاضى بدل ما نحرّك الكاميرا */
@@ -492,7 +493,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=({pc:'site_hd.glb?v=6',screen:'site_md.glb?v=6',phone:'site.glb?v=6'})[QS.get('q')||PROFILE]||'site.glb?v=6';
+const MODEL=({pc:'site_hd.glb?v=7',screen:'site_md.glb?v=7',phone:'site.glb?v=7'})[QS.get('q')||PROFILE]||'site.glb?v=7';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
