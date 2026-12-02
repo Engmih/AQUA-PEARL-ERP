@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.6 (مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.7 (خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -185,8 +185,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js?v=1.6"></script>
-<script src="pearl/pearl.js?v=1.6" defer></script>
+<script src="data.js?v=1.7"></script>
+<script src="pearl/pearl.js?v=1.7" defer></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -228,7 +228,7 @@ const RT=new URLSearchParams(location.search).get('rt')==='1';
    ===================================================================== */
 let UNITS=[], DATA_AT='', LIVE=false;
 function setUnits(list,at,live){
-  UNITS=(list||[]).filter(u=>u&&u.b);
+  UNITS=(list||[]).filter(u=>u&&u.b&&u.b!=='B100'&&u.b!=='B200');   /* أرقام حسابات شركاء — مش عمارات */
   DATA_AT=at||''; LIVE=!!live;
   const el=$('#live');
   el.classList.toggle('on',LIVE);
@@ -429,7 +429,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=({pc:'site_hd.glb?v=1',screen:'site_md.glb?v=1',phone:'site.glb?v=1'})[QS.get('q')||PROFILE]||'site.glb?v=1';
+const MODEL=({pc:'site_hd.glb?v=2',screen:'site_md.glb?v=2',phone:'site.glb?v=2'})[QS.get('q')||PROFILE]||'site.glb?v=2';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
@@ -456,13 +456,21 @@ LM.tex=new THREE.TextureLoader().load('lightmap.jpg?v=1.5.1',()=>need());
 LM.tex.flipY=false; LM.tex.colorSpace=THREE.NoColorSpace; LM.tex.wrapS=LM.tex.wrapT=THREE.ClampToEdgeWrapping;
 function bakeInject(m,kind){
   const D=kind?DETAIL[kind]:null;
-  m.customProgramCacheKey=()=>'bake-'+(kind||'none')+(RT?'-rt':'');
+  const TILE=(m.map&&m.userData&&m.userData.tileM)||0;   /* خامة حقيقية: بتتطبع بمكانها فى الموقع */
+  m.customProgramCacheKey=()=>'bake-'+(kind||'none')+(TILE?'-tex':'')+(RT?'-rt':'');
   m.onBeforeCompile=sh=>{
-    sh.uniforms.lmTex={value:LM.tex}; sh.uniforms.lmRect={value:LM.rect};
+    sh.uniforms.lmTex={value:LM.tex}; sh.uniforms.lmRect={value:LM.rect}; sh.uniforms.tileM={value:TILE||1};
     if(D){ sh.uniforms.detailMap={value:D.map}; sh.uniforms.detailScale={value:D.scale}; sh.uniforms.detailAmt={value:D.amt}; }
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;')
       .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;\nuniform sampler2D lmTex;\nuniform vec4 lmRect;'+(D?'\nuniform sampler2D detailMap;\nuniform float detailScale;\nuniform float detailAmt;':''));
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;\nuniform sampler2D lmTex;\nuniform vec4 lmRect;'+(D?'\nuniform sampler2D detailMap;\nuniform float detailScale;\nuniform float detailAmt;':'')+'\nuniform float tileM;');
+    if(TILE) sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',
+`#ifdef USE_MAP
+{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); vec3 bw=pow(abs(wn),vec3(4.0)); bw/=(bw.x+bw.y+bw.z);
+  vec3 p=vWPos/tileM;
+  vec4 sampledDiffuseColor=texture2D(map,p.zy)*bw.x+texture2D(map,p.xz)*bw.y+texture2D(map,p.xy)*bw.z;
+  diffuseColor*=sampledDiffuseColor; }
+#endif`);
     if(D) sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float up=smoothstep(0.72,0.9,abs(wn.y)); vec3 det=texture2D(detailMap,vWPos.xz/detailScale).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*det*1.98,up*detailAmt); }');
     if(!RT) sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',
 `{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));
@@ -497,7 +505,8 @@ loader.load(MODEL,g=>{
       const gm=new THREE.MeshPhysicalMaterial({color:0x8aa8ba,metalness:0.0,roughness:0.05,envMapIntensity:1.6,transparent:true,opacity:0.6,clearcoat:1,clearcoatRoughness:0.03,side:THREE.DoubleSide,depthWrite:false,flatShading:true});   /* الموديل من غير normals: لازم flatShading وإلا الإزاز يطلع إسود */
       o.material=gm; o.renderOrder=2; o.castShadow=false; transient.push(o);
     } else {
-      remapColor(m.color); m.envMapIntensity=0.45; m.roughness=0.82; addDetail(m);
+      if(m.map&&m.userData&&m.userData.tileM){ m.map.anisotropy=8; m.envMapIntensity=0.45; m.roughness=0.82; bakeInject(m,null); }
+      else { remapColor(m.color); m.envMapIntensity=0.45; m.roughness=0.82; addDetail(m); }
     }
   });
   scene.add(g.scene);
@@ -687,14 +696,32 @@ for(const b of BLD){
   labelsEl.appendChild(el); b.lbl=el;
 }
 const _v=new THREE.Vector3();
+/* اللافتات: لو اتنين راكبين على بعض، اللى ورا بيطلع لفوق وعصايته بتطول */
 function placeLabels(){
-  const w=innerWidth,h=innerHeight;
+  const w=innerWidth,h=innerHeight, items=[];
   for(const b of BLD){
     _v.set(b.cx,b.top+2,b.cz).project(camera);
     const vis=_v.z<1&&_v.x>-1.1&&_v.x<1.1&&_v.y>-1.1&&_v.y<1.1;
     b.lbl.classList.toggle('hide',!vis||(sel&&sel!==b&&!b.units.length));
     b.lbl.classList.toggle('dim',!!sel&&sel!==b);
-    if(vis) b.lbl.style.transform='translate('+((_v.x*.5+.5)*w)+'px,'+((-_v.y*.5+.5)*h)+'px) translate(-50%,-100%)';
+    if(!vis) continue;
+    if(!b.lw){ b.lw=b.lbl.offsetWidth||110; b.lh=(b.lbl.querySelector('.pill')||b.lbl).offsetHeight||32; }
+    items.push({b,x:(_v.x*.5+.5)*w,y:(-_v.y*.5+.5)*h,z:_v.z});
+  }
+  items.sort((a,b)=>a.z-b.z);   /* الأقرب للكاميرا الأول ويفضل مكانه */
+  const placed=[];
+  for(const it of items){
+    const hw=it.b.lw/2+4, hh=it.b.lh+4; let lift=0;
+    for(let k=0;k<12;k++){
+      const top=it.y-16-lift-hh, bot=it.y-16-lift;
+      const hit=placed.find(r=>Math.abs(r.x-it.x)<hw+r.hw&&top<r.bot&&bot>r.top);
+      if(!hit) break;
+      lift+=bot-hit.top+2;
+    }
+    lift=Math.min(lift,180);
+    placed.push({x:it.x,hw,top:it.y-16-lift-hh,bot:it.y-16-lift});
+    const stem=it.b.lbl.querySelector('.stem'); if(stem) stem.style.height=(16+lift)+'px';
+    it.b.lbl.style.transform='translate('+it.x+'px,'+it.y+'px) translate(-50%,-100%)';
   }
 }
 function unitsOf(b){ return UNITS.filter(u=>b.units.indexOf(u.b)>=0); }
@@ -770,7 +797,7 @@ $('#pClose').onclick=()=>{poke();closePanel();};
 function renderPanel(){
   if(!sel) return;
   const b=sel, L=unitsOf(b);
-  $('#pTitle').innerHTML='عمارة <span>'+esc(b.code)+'</span>';
+  $('#pTitle').innerHTML=b.code==='MALL'?'المول':'عمارة <span>'+esc(b.code)+'</span>';
   const av=L.filter(u=>u.s==='a');
   const prices=av.map(u=>u.p).filter(Boolean), areas=av.map(u=>u.a).filter(Boolean);
   const fins=[...new Set(L.map(u=>u.fin).filter(Boolean))];
