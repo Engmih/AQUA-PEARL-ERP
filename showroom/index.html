@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.5.1 (أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.6 (مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -108,7 +108,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .uclose{position:absolute;top:14px;left:14px;width:48px;height:48px;border-radius:14px;background:var(--navy);color:#fff;font-size:24px;z-index:2;box-shadow:0 6px 16px rgba(0,0,0,.25)}
 
 /* دليل الألوان */
-#legend{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:16px;z-index:4;display:flex;gap:12px;align-items:center;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-size:13.5px;box-shadow:var(--shadow)}
+#legend{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));left:var(--legendL,16px);z-index:4;display:flex;gap:12px;align-items:center;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-size:13.5px;box-shadow:var(--shadow)}
 #legend i{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-left:6px}
 #hint{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));right:50%;transform:translateX(50%);z-index:4;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:10px 18px;font-size:14.5px;font-weight:600;transition:opacity .6s;white-space:nowrap}
 #hint.gone{opacity:0}
@@ -185,7 +185,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js?v=1.5.1"></script>
+<script src="data.js?v=1.6"></script>
+<script src="pearl/pearl.js?v=1.6" defer></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -739,6 +740,7 @@ function paintSel(){
     b.edges.material.opacity=on?0.95:0.7;
     b.edges.material.color.set(on?0xffffff:0xe8fbff);
     b.lbl.classList.toggle('sel',on);
+    if(typeof hiSet!=='undefined'&&hiSet.indexOf(b)>=0){ b.edges.visible=true; b.edges.material.opacity=0.95; }
   }
   need();
 }
@@ -966,7 +968,21 @@ const c0=loadCached(); setUnits(c0.units,c0.at,false);
 pullLive(); setInterval(pullLive,60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pullLive(); });
 requestAnimationFrame(tick);
-window.__SR={scene,camera,controls,renderer,BLD,selectBuilding,openUnit,UNITS:()=>UNITS,flyTo,need};
+/* لمستر بيرل: يختار دور، ويحدّد أكتر من عمارة، ويعرف مكان العمارة على الشاشة */
+let hiSet=[];
+function highlight(list){ hiSet=list||[]; for(const b of BLD){ const on=hiSet.indexOf(b)>=0||b===sel; b.edges.visible=on; b.edges.material.opacity=on?0.95:0.7; } need(); }
+function setFloor(f){ if(!sel) return; selFloor=f; renderPanel(); showFloorBand(sel,f); }
+function setAvailOnly(v){ fAvail=!!v; if(sel) renderPanel(); }
+function screenOf(b){ const v=new THREE.Vector3(b.cx,b.top*0.6,b.cz).project(camera); return {x:(v.x*.5+.5)*innerWidth,y:(-v.y*.5+.5)*innerHeight,vis:v.z<1}; }
+function frameAll(list){
+  if(!list.length) return;
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9; list.forEach(b=>{x0=Math.min(x0,b.cx-b.r);x1=Math.max(x1,b.cx+b.r);z0=Math.min(z0,b.cz-b.r);z1=Math.max(z1,b.cz+b.r);});
+  const t=new THREE.Vector3((x0+x1)/2,8,(z0+z1)/2), R=Math.max(x1-x0,z1-z0)/2;
+  const dir=camera.position.clone().sub(controls.target); dir.y=0; if(dir.lengthSq()<1) dir.set(1,0,1); dir.normalize();
+  const d=R*2.4+80; const p=t.clone().addScaledVector(dir,d*Math.cos(0.8)); p.y=t.y+d*Math.sin(0.8); flyTo(p,t,1300);
+}
+window.__SR={scene,camera,controls,renderer,BLD,selectBuilding,closePanel,openUnit,closeUnit,UNITS:()=>UNITS,flyTo,need,highlight,setFloor,setAvailOnly,screenOf,frameAll,poke,FLOORS,VIEWS,PROFILE};
+window.dispatchEvent(new Event('sr-ready'));
 </script>
 </body>
 </html>
