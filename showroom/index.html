@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.15 (ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.16 (شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -157,7 +157,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div id="labels"></div>
 
 <div id="top">
-  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.15</span></small></div></div>
+  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.16</span></small></div></div>
   <div class="sp"></div>
   <div id="live" title=""><i></i><span>—</span></div>
   <button class="tbtn" id="bAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">كل المتاح</span></button>
@@ -188,7 +188,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js?v=1.15"></script>
+<script src="data.js?v=1.16"></script>
 <script src="pearl/pearl.js?v=1.7" defer></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
@@ -511,7 +511,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=({pc:'site_hd.glb?v=8',screen:'site_md.glb?v=8',phone:'site.glb?v=8'})[QS.get('q')||PROFILE]||'site.glb?v=8';
+const MODEL=({pc:'site_hd.glb?v=9',screen:'site_md.glb?v=9',phone:'site.glb?v=9'})[QS.get('q')||PROFILE]||'site.glb?v=9';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
@@ -544,7 +544,8 @@ LM.tex.flipY=false; LM.tex.colorSpace=THREE.NoColorSpace; LM.tex.wrapS=LM.tex.wr
 function bakeInject(m,kind){
   const D=kind?DETAIL[kind]:null;
   const TILE=(m.map&&m.userData&&m.userData.tileM)||0;   /* خامة حقيقية: بتتطبع بمكانها فى الموقع */
-  m.customProgramCacheKey=()=>'bake-'+(kind||'none')+(TILE?'-tex':'')+(RT?'-rt':'');
+  const BEIGE=!TILE&&!D&&m.color&&(m.color.r+m.color.g+m.color.b)>1.6;
+  m.customProgramCacheKey=()=>'bake-'+(kind||'none')+(TILE?'-tex':'')+(BEIGE?'-bg':'')+(RT?'-rt':'');
   m.onBeforeCompile=sh=>{
     sh.uniforms.lmTex={value:LM.tex}; sh.uniforms.lmRect={value:LM.rect}; sh.uniforms.tileM={value:TILE||1};
     { const av=(m.userData&&m.userData.avg)||[0.7,0.7,0.7]; sh.uniforms.texAvg={value:new THREE.Vector3(Math.pow(av[0],2.2),Math.pow(av[1],2.2),Math.pow(av[2],2.2))}; }
@@ -563,6 +564,8 @@ function bakeInject(m,kind){
 #endif`);
     if(D) sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float up=smoothstep(0.72,0.9,abs(wn.y)); vec3 det=texture2D(detailMap,vWPos.xz/detailScale).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*det*1.98,up*detailAmt*(1.0-smoothstep(50.0,170.0,length(vWPos-cameraPosition)))); }');
     cutSunken(sh,3.2);
+    /* v1.16: الحيطان الفاتحة → حجر بيج زى فيديو لوميون (الأسطح والأرضيات زى ما هى) */
+    if(!TILE&&!D&&m.color&&(m.color.r+m.color.g+m.color.b)>1.6) sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn2=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float vert=1.0-smoothstep(0.25,0.6,abs(wn2.y)); diffuseColor.rgb*=mix(vec3(1.0),vec3(0.97,0.88,0.74),vert); }');
     if(!RT) sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',
 `{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));
    float up=smoothstep(0.6,0.85,abs(wn.y));
@@ -753,6 +756,23 @@ try{ buildPalms(PROPS.palms); buildTrees(PROPS.trees); buildCars(PROPS.cars); }c
     const im=new THREE.InstancedMesh(jet,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,depthWrite:false}),X.fount.length);
     X.fount.forEach(([x,y,z,h],i)=>{ m4.compose(p.set(x,y,z),q.identity(),sc.set(1,h,1)); im.setMatrixAt(i,m4); });
     im.renderOrder=2; scene.add(im); transient.push(im);
+  }
+  /* قعدات الكافيهات على أسطح المبانى التجارية: ترابيزة + ٤ كراسى + شمسية (بيج أو خضرا) */
+  if((X.cafe||[]).length){
+    const parts=[]; const t=new THREE.CylinderGeometry(0.45,0.45,0.06,10); t.translate(0,0.74,0); parts.push(t);
+    const leg=new THREE.CylinderGeometry(0.05,0.05,0.72,6); leg.translate(0,0.36,0); parts.push(leg);
+    for(let k=0;k<4;k++){ const a=k*Math.PI/2; const c=new THREE.BoxGeometry(0.55,0.45,0.55); c.translate(Math.cos(a)*1.0,0.225,Math.sin(a)*1.0); parts.push(c);
+      const bk=new THREE.BoxGeometry(0.55,0.5,0.1); bk.translate(0,0.6,0.27); bk.rotateY(-a+Math.PI/2); bk.translate(Math.cos(a)*1.0,0,Math.sin(a)*1.0); parts.push(bk); }
+    const SET=mergeGeometries(parts.map(g=>g.toNonIndexed()));
+    const pole=new THREE.CylinderGeometry(0.05,0.05,2.6,6); pole.translate(0,1.3,0);
+    const top=new THREE.ConeGeometry(1.7,0.55,8,1,true); top.translate(0,2.6,0);
+    const N=X.cafe.length;
+    const A=new THREE.InstancedMesh(SET,new THREE.MeshLambertMaterial({color:0x5b4636}),N);
+    const P=new THREE.InstancedMesh(pole,new THREE.MeshLambertMaterial({color:0xd8d4cc}),N);
+    const U=new THREE.InstancedMesh(top,new THREE.MeshLambertMaterial({color:0xffffff,side:THREE.DoubleSide}),N);
+    const UC=[0xe9dcc0,0x5f7d5a,0xb3243a]; const cc=new THREE.Color();
+    X.cafe.forEach(([x,y,z,k],i)=>{ q.setFromEuler(e.set(0,i*0.7,0)); m4.compose(p.set(x,y,z),q,sc.set(1,1,1)); A.setMatrixAt(i,m4); P.setMatrixAt(i,m4); U.setMatrixAt(i,m4); U.setColorAt(i,cc.set(UC[k%3])); });
+    A.castShadow=U.castShadow=SHADOWS; scene.add(A,P,U);
   }
   /* حروف AQUA PEARL حوالين سطح Trust Group */
   const T=(window.SR_BLDG||[]).find(b=>b.code==='TRUST');
