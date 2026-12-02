@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.10 (الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.13 (رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -26,6 +26,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 .brand .mk{width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#e9f6f8 35%,#9adbe3 70%,#16b3c4 100%);box-shadow:inset 0 -3px 8px rgba(0,0,0,.18),0 0 0 2px rgba(255,255,255,.25)}
 .brand b{display:block;font-size:17px;letter-spacing:.14em;font-weight:800;direction:ltr;text-align:right}
 .brand small{display:block;font-size:12.5px;opacity:.75;margin-top:1px}
+.brand .ver{direction:ltr;display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:rgba(255,255,255,.14);font-size:11px;font-weight:700;opacity:.9}
 .sp{flex:1}
 .tbtn{pointer-events:auto;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border:1px solid var(--line);border-radius:14px;height:46px;padding:0 16px;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow)}
 .tbtn.on{background:var(--aqua2);border-color:rgba(255,255,255,.35)}
@@ -44,6 +45,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 .lbl.sel .pill{background:var(--aqua2);transform:scale(1.08)}
 .lbl.info .pill{background:rgba(13,34,54,.6);font-weight:700;font-size:13px}
 .lbl.hide{opacity:0!important;pointer-events:none!important}
+#labels.far .lbl .pill{font-size:12.5px;padding:4px 9px 3px;gap:5px}
+#labels.far .lbl .pill em{display:none}
 .lbl.dim{opacity:.5}
 
 /* اللوحة الجانبية */
@@ -154,7 +157,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div id="labels"></div>
 
 <div id="top">
-  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية</small></div></div>
+  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.13</span></small></div></div>
   <div class="sp"></div>
   <div id="live" title=""><i></i><span>—</span></div>
   <button class="tbtn" id="bAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">كل المتاح</span></button>
@@ -489,7 +492,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=({pc:'site_hd.glb?v=5',screen:'site_md.glb?v=5',phone:'site.glb?v=5'})[QS.get('q')||PROFILE]||'site.glb?v=5';
+const MODEL=({pc:'site_hd.glb?v=6',screen:'site_md.glb?v=6',phone:'site.glb?v=6'})[QS.get('q')||PROFILE]||'site.glb?v=6';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
@@ -766,6 +769,9 @@ const _v=new THREE.Vector3();
 /* اللافتات: لو اتنين راكبين على بعض، اللى ورا بيطلع لفوق وعصايته بتطول */
 function placeLabels(){
   const w=innerWidth,h=innerHeight, items=[];
+  /* من بعيد: اللافتة بالاسم بس عشان ماتزحمش */
+  const far=camera.position.distanceTo(controls.target)>330;
+  if(far!==placeLabels.far){ placeLabels.far=far; labelsEl.classList.toggle('far',far); for(const b of BLD) b.lw=0; }
   for(const b of BLD){
     _v.set(b.cx,b.top+2,b.cz).project(camera);
     const vis=_v.z<1&&_v.x>-1.1&&_v.x<1.1&&_v.y>-1.1&&_v.y<1.1;
@@ -773,6 +779,7 @@ function placeLabels(){
     b.lbl.classList.toggle('dim',!!sel&&sel!==b);
     if(!vis) continue;
     if(!b.lw){ b.lw=b.lbl.offsetWidth||110; b.lh=(b.lbl.querySelector('.pill')||b.lbl).offsetHeight||32; }
+    if(b.lift==null) b.lift=0;
     items.push({b,x:(_v.x*.5+.5)*w,y:(-_v.y*.5+.5)*h,z:_v.z});
   }
   items.sort((a,b)=>a.z-b.z);   /* الأقرب للكاميرا الأول ويفضل مكانه */
@@ -785,9 +792,11 @@ function placeLabels(){
       if(!hit) break;
       lift+=bot-hit.top+2;
     }
-    lift=Math.min(lift,180);
+    lift=Math.min(lift,160);
     placed.push({x:it.x,hw,top:it.y-16-lift-hh,bot:it.y-16-lift});
-    const stem=it.b.lbl.querySelector('.stem'); if(stem) stem.style.height=(16+lift)+'px';
+    /* بتتحرك لمكانها الجديد بنعومة بدل ما تنط */
+    const d=lift-it.b.lift; it.b.lift+=Math.abs(d)<0.6?d:d*0.18; if(Math.abs(d)>=0.6) dirty=true;
+    const stem=it.b.lbl.querySelector('.stem'); if(stem) stem.style.height=(16+it.b.lift)+'px';
     it.b.lbl.style.transform='translate('+it.x+'px,'+it.y+'px) translate(-50%,-100%)';
   }
 }
