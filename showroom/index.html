@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.1 (سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.3 (موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -197,6 +197,7 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* =====================================================================
@@ -204,7 +205,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
    ===================================================================== */
 const LIVE_URL='https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app/showroom.json';
 const PLANS_URL='../plans.js?v=78273423';
-const IDLE_MS=120000;
+const IDLE_MS=30000;          /* بعد ٣٠ ثانية من غير لمس: يرجع للمنظر العام ويلف */
+const ROT_SPEED=0.7;
 const FLOORS=['الأرضى','الأول','الثانى','الثالث'];
 const VIEWS={'ROAD':'شارع','C.ROAD':'ناصية شارع','C. ROAD':'ناصية شارع','INT.LAGON':'لاجون داخلى','C.INT.LAGON':'ناصية لاجون','OPEN VIEW':'فيو مفتوح','GARDEN':'حديقة','POOL VILLA':'فيلا بحمام سباحة'};
 const $=s=>document.querySelector(s);
@@ -415,7 +417,46 @@ function remapColor(col){
   else if(_c.r+_c.g+_c.b<0.12) col.setRGB(0.40,0.46,0.52);   /* إطارات الألوميتال السودا اللى اتلمّت بعد التبسيط → لون واجهة زجاجية */
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-loader.load('site.glb?v=1',g=>{
+/* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
+const MODEL=(isMobile||QS.get('q')==='lo')?'site.glb?v=1':'site_hd.glb?v=1';
+/* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
+function detailTex(kind){
+  const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
+  const R=(a,b)=>a+Math.random()*(b-a);
+  if(kind==='grass'){
+    g.fillStyle='rgb(128,128,128)'; g.fillRect(0,0,N,N);
+    for(let i=0;i<26000;i++){ const v=R(70,190)|0; g.strokeStyle='rgba('+v+','+v+','+v+',0.55)'; g.lineWidth=R(0.8,1.8); const x=R(0,N),y=R(0,N),a=R(-0.6,0.6),l=R(3,9); g.beginPath(); g.moveTo(x,y); g.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l); g.stroke(); }
+  }else if(kind==='asphalt'){
+    g.fillStyle='rgb(128,128,128)'; g.fillRect(0,0,N,N);
+    for(let i=0;i<60000;i++){ const v=R(95,165)|0; g.fillStyle='rgb('+v+','+v+','+v+')'; g.fillRect(R(0,N),R(0,N),R(1,2.4),R(1,2.4)); }
+  }else{
+    const T=N/8;
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++){ const v=R(118,142)|0; g.fillStyle='rgb('+v+','+v+','+v+')'; g.fillRect(i*T,j*T,T,T); }
+    for(let i=0;i<9000;i++){ const v=R(110,150)|0; g.fillStyle='rgba('+v+','+v+','+v+',0.5)'; g.fillRect(R(0,N),R(0,N),1.5,1.5); }
+    g.strokeStyle='rgb(92,92,92)'; g.lineWidth=2.2;
+    for(let i=0;i<=8;i++){ g.beginPath(); g.moveTo(i*T,0); g.lineTo(i*T,N); g.stroke(); g.beginPath(); g.moveTo(0,i*T); g.lineTo(N,i*T); g.stroke(); }
+  }
+  const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=THREE.NoColorSpace; return t;
+}
+const DETAIL={grass:{map:detailTex('grass'),scale:2.6,amt:1.0},asphalt:{map:detailTex('asphalt'),scale:3.5,amt:0.85},paving:{map:detailTex('paving'),scale:4.8,amt:0.7}};
+function addDetail(m){
+  const c=m.color, mx=Math.max(c.r,c.g,c.b), mn=Math.min(c.r,c.g,c.b);
+  let k=null;
+  if(c.g>c.r*1.12&&c.g>c.b*1.12) k='grass';
+  else if(mx<0.42&&mx-mn<0.06) k='asphalt';
+  else if(mx>0.5) k='paving';
+  if(!k) return;
+  const D=DETAIL[k];
+  m.customProgramCacheKey=()=>'det-'+k;
+  m.onBeforeCompile=sh=>{
+    sh.uniforms.detailMap={value:D.map}; sh.uniforms.detailScale={value:D.scale}; sh.uniforms.detailAmt={value:D.amt};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;')
+      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;\nuniform sampler2D detailMap;\nuniform float detailScale;\nuniform float detailAmt;')
+      .replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float up=smoothstep(0.72,0.9,abs(wn.y)); vec3 det=texture2D(detailMap,vWPos.xz/detailScale).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*det*1.98,up*detailAmt); }');
+  };
+}
+loader.load(MODEL,g=>{
   g.scene.traverse(o=>{
     if(!o.isMesh) return;
     o.castShadow=SHADOWS; o.receiveShadow=SHADOWS;
@@ -425,12 +466,14 @@ loader.load('site.glb?v=1',g=>{
       const gm=new THREE.MeshPhysicalMaterial({color:0x8aa8ba,metalness:0.0,roughness:0.05,envMapIntensity:1.6,transparent:true,opacity:0.6,clearcoat:1,clearcoatRoughness:0.03,side:THREE.DoubleSide,depthWrite:false,flatShading:true});   /* الموديل من غير normals: لازم flatShading وإلا الإزاز يطلع إسود */
       o.material=gm; o.renderOrder=2; o.castShadow=false; transient.push(o);
     } else {
-      remapColor(m.color); m.envMapIntensity=0.45; m.roughness=0.82;
+      remapColor(m.color); m.envMapIntensity=0.45; m.roughness=0.82; addDetail(m);
     }
   });
   scene.add(g.scene);
   $('#lbar').style.width='100%';
   setTimeout(()=>$('#load').classList.add('done'),250);
+  /* يبدأ يلف أول ما يفتح — أول لمسة توقّفه */
+  setTimeout(()=>{ if(!flying){ autoRot=true; controls.autoRotate=true; controls.autoRotateSpeed=ROT_SPEED; need(); } },1200);
   need();
 },ev=>{ if(ev.total) $('#lbar').style.width=Math.round(ev.loaded/ev.total*100)+'%'; },
 err=>{ $('#load .in').insertAdjacentHTML('beforeend','<p style="margin-top:16px;opacity:.8">تعذّر تحميل الموديل — اتأكد إن site.glb مرفوع جنب الصفحة</p>'); console.error(err); });
@@ -556,17 +599,27 @@ function setupComposer(){
     try{ orig(r,w,rb,dt,mask); } finally { transient.forEach((o,i)=>o.visible=vis[i]); sky.visible=true; }
   };
   composer.addPass(gtao);
+  /* لمعة الشمس على المية والإزاز */
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),0.22,0.45,0.95));
   composer.addPass(new OutputPass());
 }
 if(AO){ try{ setupComposer(); }catch(e){ console.warn('AO off',e); composer=null; } }
 function draw(){ if(composer) composer.render(); else renderer.render(scene,camera); }
 /* لو الجهاز بطئ: نقفل الظل الناعم لوحده */
 const perf={n:0,t:0,last:0};
+let perfStage=0;   /* ٠ كله شغال · ١ الظل الناعم اتقفل · ٢ الضل كمان اتقفل */
 function perfWatch(now){
-  if(!composer) return;
-  if(perf.last&&now-perf.last<200){ perf.t+=now-perf.last; perf.n++; }
+  if(perfStage>=2) return;
+  if(perf.last&&now-perf.last<1500){ perf.t+=now-perf.last; perf.n++; }   /* كل فريم ورا التانى — حتى البطئ جدًا */
   perf.last=now;
-  if(perf.n>=40){ if(perf.t/perf.n>48){ composer=null; console.info('AO off: slow device'); } perf.n=0; perf.t=0; }
+  if(perf.n>=40){
+    if(perf.t/perf.n>48){
+      if(composer){ composer=null; perfStage=1; console.info('AO off: slow device'); }
+      else if(renderer.shadowMap.enabled){ renderer.shadowMap.enabled=false; sun.castShadow=false; scene.traverse(o=>{ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true); } }); perfStage=2; console.info('shadows off: slow device'); }
+      else perfStage=2;
+    }
+    perf.n=0; perf.t=0;
+  }
 }
 
 /* =====================================================================
@@ -840,7 +893,7 @@ poke();
 setInterval(()=>{
   if(!autoRot&&performance.now()-idleT>IDLE_MS){
     closeUnit(); closePanel(); flyTo(HOME.pos,HOME.tgt,2200);
-    setTimeout(()=>{ if(performance.now()-idleT>IDLE_MS){ autoRot=true; controls.autoRotate=true; controls.autoRotateSpeed=0.35; $('#hint').classList.remove('gone'); hintGone=false; } },2300);
+    setTimeout(()=>{ if(performance.now()-idleT>IDLE_MS){ autoRot=true; controls.autoRotate=true; controls.autoRotateSpeed=ROT_SPEED; $('#hint').classList.remove('gone'); hintGone=false; } },2300);
   }
 },5000);
 addEventListener('keydown',e=>{ poke(); if(e.key==='Escape'){ if(unitEl.classList.contains('open')) closeUnit(); else closePanel(); } });
@@ -867,7 +920,7 @@ function tick(now){
     if(Math.abs(tx-offX)>0.5||Math.abs(ty-offY)>0.5){ offX+=(tx-offX)*kk; offY+=(ty-offY)*kk; dirty=true; }
     else if(offX!==tx||offY!==ty){ offX=tx; offY=ty; dirty=true; }
     if(offX||offY) camera.setViewOffset(innerWidth,innerHeight,offX,offY,innerWidth,innerHeight); else camera.clearViewOffset(); }
-  controls.update();
+  { const dt=Math.min(0.1,Math.max(0.001,(now-(tick.lastU||now))/1000)); tick.lastU=now; controls.update(dt); }   /* اللفة بالثانية مش بالفريم: نفس السرعة على أى جهاز */
   // ماتخرجش برّه الموقع
   const T=controls.target; T.x=Math.max(-700,Math.min(700,T.x)); T.z=Math.max(-700,Math.min(700,T.z)); T.y=Math.max(0,Math.min(40,T.y));
   tick.last=now;
