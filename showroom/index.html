@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.3 (موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.4 (ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -215,6 +215,12 @@ const fmtP=n=>nf.format(Math.round(n))+' ج.م';
 const fmtM=n=>new Intl.NumberFormat('ar-EG',{maximumFractionDigits:1}).format(n/1e6)+' مليون';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isMobile=matchMedia('(max-width:760px)').matches||/Mobi|Android/i.test(navigator.userAgent);
+/* ثلاث أوضاع: كمبيوتر · شاشة لمس أندرويد كبيرة (سامسونج 86) · موبايل */
+const PROFILE=(()=>{ const q=new URLSearchParams(location.search).get('p'); if(q) return q;
+  if(/Android/i.test(navigator.userAgent)&&Math.min(innerWidth,innerHeight)>=700) return 'screen';
+  if(isMobile) return 'phone'; return 'pc'; })();
+/* الضل الحى (تقيل) اختيارى بـ ?rt=1 — الافتراضى ضل محسوب مسبقًا */
+const RT=new URLSearchParams(location.search).get('rt')==='1';
 
 /* =====================================================================
    البيانات — حيّة من النظام، ولو مفيش اتصال: آخر نسخة اتحفظت
@@ -253,15 +259,17 @@ async function pullLive(){
    ===================================================================== */
 const canvas=$('#c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
-const DPR=Math.min(devicePixelRatio,isMobile?1.6:1.75);
+/* الشاشة الـ 4K بنرسم عليها Full HD وهى بتكبّر — من مسافة مايبانش فرق، والسرعة ٤ أضعاف */
+const DPR=PROFILE==='screen'?Math.max(1,Math.min(devicePixelRatio,1920/Math.max(innerWidth,innerHeight))):Math.min(devicePixelRatio,PROFILE==='phone'?1.6:1.5);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth,innerHeight,false);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.0;
+renderer.toneMappingExposure=RT?0.95:1.0;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
-const SHADOWS=!isMobile&&new URLSearchParams(location.search).get('sh')!=='0';
+/* الضل والظل الناعم محسوبين مسبقًا فى lightmap.jpg — الحساب الحى بقى اختيارى (?rt=1) */
+const SHADOWS=RT;
 const QS=new URLSearchParams(location.search);
-const AO=!isMobile&&QS.get('ao')!=='0';            /* الظل الناعم فى الأركان: كمبيوتر وتابلت بس */
+const AO=RT;
 renderer.shadowMap.enabled=SHADOWS;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 
@@ -307,11 +315,12 @@ scene.add(sky);
   envScene.add(s2);
   const g=new THREE.Mesh(new THREE.CircleGeometry(900,32),new THREE.MeshBasicMaterial({color:0xb8ad97})); g.rotation.x=-Math.PI/2; g.position.y=-2; envScene.add(g);
   scene.environment=pm.fromScene(envScene,0,1,3000).texture;
-  scene.environmentIntensity=0.75;
+  scene.environmentIntensity=RT?0.75:0.3;
 }
 
-scene.add(new THREE.HemisphereLight(0xeaf4ff,0xb5a78c,1.7));
-const sun=new THREE.DirectionalLight(0xfff0d8,2.8);
+/* فى وضع الضل المحسوب: نور أهدى عشان الضل يبان (الأبيض مايتحرقش) */
+scene.add(new THREE.HemisphereLight(0xe2efff,0x9c8e74,RT?1.6:0.42));
+const sun=new THREE.DirectionalLight(0xfff0d8,RT?2.8:1.9);
 sun.position.copy(SUN_DIR).multiplyScalar(360);
 if(SHADOWS){
   sun.castShadow=true;
@@ -329,7 +338,7 @@ const ENV=window.SR_ENV||{ext:1300,houses:[],hw:[]};
   const gm=new THREE.MeshLambertMaterial({color:0xcdbd9b});
   const ground=new THREE.Mesh(new THREE.PlaneGeometry(ENV.ext*2,ENV.ext*2),gm);
   ground.rotation.x=-Math.PI/2; ground.position.y=-0.4; ground.receiveShadow=SHADOWS; scene.add(ground);
-  new THREE.TextureLoader().load('ground.jpg?v=1',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); gm.map=t; gm.color.set(0xffffff); gm.needsUpdate=true; need(); });
+  new THREE.TextureLoader().load('ground.jpg?v=1',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=renderer.capabilities.getMaxAnisotropy(); gm.map=t; gm.color.set(0xffffff); if(!RT) gm.color.multiplyScalar(1.22); gm.needsUpdate=true; need(); });
   /* بيوت الأحياء */
   const H=ENV.houses||[];
   if(H.length){
@@ -353,6 +362,7 @@ const waterMat=new THREE.MeshPhysicalMaterial({color:0x2fb6d2,roughness:0.14,met
   const nt=new THREE.CanvasTexture(cv); nt.wrapS=nt.wrapT=THREE.RepeatWrapping; nt.repeat.set(18,18);
   waterMat.normalMap=nt; waterMat.normalScale.set(0.35,0.35); waterMat.clearcoatNormalMap=nt; waterMat.clearcoatNormalScale.set(0.25,0.25);
 }
+setTimeout(()=>{ try{ bakeInject(waterMat,null); waterMat.needsUpdate=true; }catch(e){} },0);
 for(const poly of (window.SR_WATER||[])){
   if(poly.length<3) continue;
   const sh=new THREE.Shape(poly.map(([x,z])=>new THREE.Vector2(x,-z)));
@@ -418,7 +428,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=(isMobile||QS.get('q')==='lo')?'site.glb?v=1':'site_hd.glb?v=1';
+const MODEL=({pc:'site_hd.glb?v=1',screen:'site_md.glb?v=1',phone:'site.glb?v=1'})[QS.get('q')||PROFILE]||'site.glb?v=1';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
@@ -439,22 +449,42 @@ function detailTex(kind){
   const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; t.colorSpace=THREE.NoColorSpace; return t;
 }
 const DETAIL={grass:{map:detailTex('grass'),scale:2.6,amt:1.0},asphalt:{map:detailTex('asphalt'),scale:3.5,amt:0.85},paving:{map:detailTex('paving'),scale:4.8,amt:0.7}};
+/* الإضاءة المحسوبة مسبقًا: ضل الشمس + الظل الناعم، مقاس على حدود الموقع بالمتر */
+const LM={tex:null,rect:new THREE.Vector4(-166,-162,332,324)};
+LM.tex=new THREE.TextureLoader().load('lightmap.jpg?v=1',()=>need());
+LM.tex.flipY=false; LM.tex.colorSpace=THREE.NoColorSpace; LM.tex.wrapS=LM.tex.wrapT=THREE.ClampToEdgeWrapping;
+function bakeInject(m,kind){
+  const D=kind?DETAIL[kind]:null;
+  m.customProgramCacheKey=()=>'bake-'+(kind||'none')+(RT?'-rt':'');
+  m.onBeforeCompile=sh=>{
+    sh.uniforms.lmTex={value:LM.tex}; sh.uniforms.lmRect={value:LM.rect};
+    if(D){ sh.uniforms.detailMap={value:D.map}; sh.uniforms.detailScale={value:D.scale}; sh.uniforms.detailAmt={value:D.amt}; }
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;')
+      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;\nuniform sampler2D lmTex;\nuniform vec4 lmRect;'+(D?'\nuniform sampler2D detailMap;\nuniform float detailScale;\nuniform float detailAmt;':''));
+    if(D) sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float up=smoothstep(0.72,0.9,abs(wn.y)); vec3 det=texture2D(detailMap,vWPos.xz/detailScale).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*det*1.98,up*detailAmt); }');
+    if(!RT) sh.fragmentShader=sh.fragmentShader.replace('#include <opaque_fragment>',
+`{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos)));
+   float up=smoothstep(0.6,0.85,abs(wn.y));
+   vec2 luv=(vWPos.xz-lmRect.xy)/lmRect.zw;
+   float inside=step(0.0,luv.x)*step(luv.x,1.0)*step(0.0,luv.y)*step(luv.y,1.0);
+   float Lh=texture2D(lmTex,luv).r;
+   float Lg=texture2D(lmTex,(vWPos.xz+wn.xz*0.9-lmRect.xy)/lmRect.zw).r;
+   float hg=clamp(vWPos.y/9.0,0.0,1.0);
+   float Lw=mix(Lg,1.0,smoothstep(0.0,1.0,hg))*mix(0.8,1.0,smoothstep(0.0,0.4,hg));
+   float L=mix(1.0,mix(Lw,Lh,up),inside);
+   outgoingLight*=L;
+   ${QS.get('dbg')==='lm'?'outgoingLight=vec3(L);':''} }
+#include <opaque_fragment>`);
+  };
+}
 function addDetail(m){
   const c=m.color, mx=Math.max(c.r,c.g,c.b), mn=Math.min(c.r,c.g,c.b);
   let k=null;
   if(c.g>c.r*1.12&&c.g>c.b*1.12) k='grass';
   else if(mx<0.42&&mx-mn<0.06) k='asphalt';
   else if(mx>0.5) k='paving';
-  if(!k) return;
-  const D=DETAIL[k];
-  m.customProgramCacheKey=()=>'det-'+k;
-  m.onBeforeCompile=sh=>{
-    sh.uniforms.detailMap={value:D.map}; sh.uniforms.detailScale={value:D.scale}; sh.uniforms.detailAmt={value:D.amt};
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;')
-      .replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPos=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWPos;\nuniform sampler2D detailMap;\nuniform float detailScale;\nuniform float detailAmt;')
-      .replace('#include <map_fragment>','#include <map_fragment>\n{ vec3 wn=normalize(cross(dFdx(vWPos),dFdy(vWPos))); float up=smoothstep(0.72,0.9,abs(wn.y)); vec3 det=texture2D(detailMap,vWPos.xz/detailScale).rgb; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*det*1.98,up*detailAmt); }');
-  };
+  bakeInject(m,k);
 }
 loader.load(MODEL,g=>{
   g.scene.traverse(o=>{
@@ -936,7 +966,7 @@ const c0=loadCached(); setUnits(c0.units,c0.at,false);
 pullLive(); setInterval(pullLive,60000);
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pullLive(); });
 requestAnimationFrame(tick);
-window.__SR={scene,camera,controls,BLD,selectBuilding,openUnit,UNITS:()=>UNITS,flyTo,need};
+window.__SR={scene,camera,controls,renderer,BLD,selectBuilding,openUnit,UNITS:()=>UNITS,flyTo,need};
 </script>
 </body>
 </html>
