@@ -9,7 +9,9 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.7';
+const V='?v=1.8';
+/* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
+if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
 const nf=new Intl.NumberFormat('ar-EG');
 
@@ -200,7 +202,8 @@ function answer(q){
   if(r.area) L=L.filter(u=>u.a&&Math.abs(u.a-r.area)<=15);
   if(r.budget) L=L.filter(u=>u.p&&u.p<=r.budget*1.03);
   const nothingAsked=r.bld==null&&!r.bldCode&&!r.view&&r.floor==null&&!r.fin&&!r.area&&!r.budget&&!r.sort&&!r.count;
-  if(nothingAsked&&!r.want){
+  /* أى سؤال مش عن مواصفات وحدة (تقسيط، مزايا، استلام، أى كلام عام) → المخ */
+  if(nothingAsked){
     if(window.PEARL_AI_URL) return askAI(q);
     return say('ممكن تسألنى مثلاً: «عايز شقة على اللاجون»، أو «أرخص شقة»، أو «شقة ١٥٠ متر فى الدور الأول».',{pose:'think'});
   }
@@ -269,10 +272,14 @@ async function askAI(q){
   try{
     const ctx=SR.UNITS().filter(u=>u.s==='a').map(u=>[u.b,u.n,u.f,u.a,u.v,u.fin,u.p].join('|')).join('\n');
     const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx})});
+    if(!r.ok) throw new Error('ai '+r.status);
     const j=await r.json(); const a=String(j.answer||'').slice(0,600);
-    setPose('idle'); say(a||'مش متأكد، ممكن تعيد السؤال بشكل تانى؟',{pose:'talk'});
-    if(j.building){ const b=SR.BLD.find(x=>x.code===j.building); if(b){ goTo(b,null,[b]); } }
-  }catch(e){ setPose('idle'); say('مش قادر أوصل للإنترنت دلوقتى. جرّب تسألنى عن شقة بمساحة أو إطلالة معينة.',{pose:'think'}); }
+    if(!a) throw new Error('empty');
+    setPose('idle');
+    const b=j.building&&SR.BLD.find(x=>x.code===String(j.building).toUpperCase());
+    if(b){ goTo(b,null,[b]); return pointAt(b,a,a.replace(/B0?(\d+)/g,'بى $1')); }
+    say(a,{pose:'talk',spoken:a.replace(/B0?(\d+)/g,'بى $1')});
+  }catch(e){ setPose('idle'); say('السؤال ده مستشار المبيعات اللى فى المكتب هيجاوبك عليه بالتفصيل. وأنا أقدر أوريك الشقق المتاحة بالمساحة أو الإطلالة اللى تحبها.',{pose:'open'}); }
 }
 
 /* ---------------- الميكروفون ---------------- */
