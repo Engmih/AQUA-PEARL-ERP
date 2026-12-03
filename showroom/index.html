@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.21 (الموديل الجديد بالفرش الحقيقى، ألوان أرضيات زى فيديو لوميون، ترحيب جديد، المايك بيفضل مفتوح لحد ما تقفله، جملة انتظار فورية بنفس صوت مستر بيرل، صوت راجل طبيعى لمستر بيرل، مستر بيرل بيرد على أى سؤال من المخ على كلاودفلير، شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.22 (حاسبة سعر بالتشطيب والتقسيط فى شاشة الوحدة، الشاشة مابتقفلش غير بالـ ✕، الموديل الجديد بالفرش الحقيقى، ألوان أرضيات زى فيديو لوميون، ترحيب جديد، المايك بيفضل مفتوح لحد ما تقفله، جملة انتظار فورية بنفس صوت مستر بيرل، صوت راجل طبيعى لمستر بيرل، مستر بيرل بيرد على أى سؤال من المخ على كلاودفلير، شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -103,6 +103,18 @@ button{font-family:inherit;cursor:pointer;border:0}
 .ubtn{background:rgba(255,255,255,.1);color:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;font-size:15.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px}
 .ubtn.soon{opacity:.55}
 .ubtn.soon small{font-size:11.5px;background:var(--gold);color:#1b1405;border-radius:999px;padding:2px 8px;font-weight:800}
+.calc{display:flex;flex-direction:column;gap:9px;background:rgba(255,255,255,.06);border-radius:14px;padding:12px}
+.calc label{font-size:13.5px;opacity:.8;display:block;margin-bottom:4px}
+.calc select,.calc input{width:100%;background:#0a1b2b;color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:10px 11px;font:inherit;font-size:16px;font-weight:700}
+.calc select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#9fd9e0 50%),linear-gradient(135deg,#9fd9e0 50%,transparent 50%);background-position:16px 52%,10px 52%;background-size:6px 6px;background-repeat:no-repeat}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px;font:inherit;font-size:15.5px;font-weight:800}
+.seg button.on{background:var(--aqua);border-color:var(--aqua)}
+.dpq{display:flex;gap:5px;margin-top:6px}
+.dpq button{flex:1;background:rgba(255,255,255,.08);color:#cfe;border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:6px 0;font:inherit;font-size:13px;font-weight:700}
+.res{display:grid;grid-template-columns:1fr auto;gap:7px 10px;font-size:15px;border-top:1px solid rgba(255,255,255,.14);padding-top:9px}
+.res span{opacity:.75} .res b{font-weight:800} .res b.big{color:#7fe3ee;font-size:18px}
+.price .bk{display:block;font-size:12px;opacity:.9;margin-top:4px}
 .uplan{flex:1;position:relative;overflow:hidden;background:#fff;touch-action:none}
 .uplan img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform;user-select:none;-webkit-user-drag:none}
 .uplan .msg{position:absolute;inset:0;display:grid;place-items:center;color:#5b6b78;font-size:17px;text-align:center;padding:30px;line-height:1.7}
@@ -157,7 +169,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div id="labels"></div>
 
 <div id="top">
-  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.21</span></small></div></div>
+  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.22</span></small></div></div>
   <div class="sp"></div>
   <div id="live" title=""><i></i><span>—</span></div>
   <button class="tbtn" id="bAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">كل المتاح</span></button>
@@ -189,7 +201,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
 <script src="data.js?v=1.17"></script>
-<script src="pearl/pearl.js?v=1.12" defer></script>
+<script src="pearl/pearl.js?v=1.13" defer></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -1065,21 +1077,66 @@ function loadPlans(){
   return plansP;
 }
 const unitEl=$('#unit');
+/* ---------- v1.21: حاسبة السعر — نفس حسابات «عرض وحدة» فى النظام بالظبط ----------
+   التشطيب (للعمارات الكاملة التشطيب بس): نسبة إشراف ١٥٪ = سعر الوحدة كما هو،
+   والباقات = سعر الوحدة + المساحة × سعر متر الباقة.
+   التقسيط: المتبقى بعد المقدم × (١ + ١٥٪ × عدد السنين)، ودفعة الاستلام ٧٫٥٪ من الإجمالى. */
+const CALC_PKGS=[['super','نسبة إشراف ١٥٪',0],['classic','كلاسيك',6500],['premium','بريميوم',8500],['luxury','لاكچري سمارت',11000]];
+const DEP_PCT=7.5;
+const calcFull=u=>/كامل/.test(String(u&&u.fin||''));
+let CS=null;
+function calcTotal(){ const u=CS.u, k=CALC_PKGS.find(x=>x[0]===CS.pkg); return Math.round(Number(u.p)||0)+(calcFull(u)&&k?Math.round((Number(u.a)||0)*k[2]):0); }
+function calcInit(u){ CS={u,pkg:'super',mode:'cash',down:null,downAuto:true,years:4}; calcRender(); }
+function calcPlan(price,down,years){ const rem=Math.max(0,price-down), f=1+0.15*years, fin=down+rem*f, m=years*12; return {final:Math.round(fin),monthly:Math.round((fin-down)/m),months:m}; }
+function calcRender(){
+  const box=$('#uCalc'); if(!box||!CS) return; const u=CS.u, full=calcFull(u), total=calcTotal();
+  if(CS.downAuto) CS.down=Math.round(total*0.5);
+  const fin=total-Math.round(Number(u.p)||0);
+  const pb=$('#uPriceBox'); if(pb) pb.innerHTML='<small>'+(fin?'السعر شامل التشطيب':'السعر')+'</small><b>'+fmtP(total)+'</b>'+(u.a?'<i>'+nf.format(Math.round(total/u.a))+' ج.م للمتر</i>':'')+(fin?'<span class="bk">الوحدة '+nf.format(u.p)+' + التشطيب '+nf.format(fin)+'</span>':'');
+  let h='';
+  if(full) h+='<div><label>التشطيب</label><select id="cPkg">'+CALC_PKGS.map(([k,t,pm])=>'<option value="'+k+'"'+(CS.pkg===k?' selected':'')+'>'+t+(pm?' — '+nf.format(pm)+' ج/م²':'')+'</option>').join('')+'</select></div>';
+  h+='<div class="seg"><button data-m="cash" class="'+(CS.mode==='cash'?'on':'')+'">💵 كاش</button><button data-m="inst" class="'+(CS.mode==='inst'?'on':'')+'">🗓️ تقسيط</button></div>';
+  if(CS.mode==='cash'){
+    h+='<div class="res"><span>الإجمالى</span><b class="big">'+fmtP(total)+'</b><span>دفعة الاستلام ('+nf.format(DEP_PCT)+'٪)</span><b>'+fmtP(total*DEP_PCT/100)+'</b></div>';
+  }else{
+    h+='<div><label>المقدم</label><input id="cDown" type="text" inputmode="numeric" value="'+nf.format(CS.down)+'"><div class="dpq">'+[10,20,30,50].map(x=>'<button data-p="'+x+'">'+nf.format(x)+'٪</button>').join('')+'</div></div>';
+    h+='<div><label>عدد السنين</label><select id="cYears">'+[1,2,3,4,5,6,7,8,9,10].map(y=>'<option value="'+y+'"'+(CS.years===y?' selected':'')+'>'+(y===1?'سنة واحدة':y===2?'سنتين':nf.format(y)+' سنين')+'</option>').join('')+'</select></div>';
+    h+='<div class="res" id="cRes"></div>';
+  }
+  box.innerHTML=h; calcRes();
+  const sel=$('#cPkg'); if(sel) sel.onchange=()=>{ poke(); CS.pkg=sel.value; calcRender(); };
+  box.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{ poke(); CS.mode=b.dataset.m; calcRender(); });
+  const ys=$('#cYears'); if(ys) ys.onchange=()=>{ poke(); CS.years=+ys.value; calcRender(); };
+  box.querySelectorAll('.dpq button').forEach(b=>b.onclick=()=>{ poke(); CS.downAuto=false; CS.down=Math.round(calcTotal()*b.dataset.p/100); calcRender(); });
+  const di=$('#cDown');
+  if(di){ const num=v=>Number(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g,''))||0;
+    const apply=()=>{ CS.downAuto=false; CS.down=Math.min(num(di.value),calcTotal()); calcRes(); };
+    di.oninput=()=>{ poke(); apply(); };
+    di.onchange=()=>{ apply(); di.value=nf.format(CS.down); };
+    di.onfocus=()=>{ di.select&&di.select(); };
+    di.onkeydown=e=>{ e.stopPropagation(); if(e.key==='Enter'){ di.blur(); } }; }
+}
+function calcRes(){
+  const r=$('#cRes'); if(!r||!CS) return; const total=calcTotal(); const p=calcPlan(total,Math.min(CS.down,total),CS.years);
+  r.innerHTML='<span>القسط الشهرى</span><b class="big">'+fmtP(p.monthly)+'</b><span>عدد الأقساط</span><b>'+nf.format(p.months)+' قسط</b><span>الإجمالى بالتقسيط</span><b>'+fmtP(p.final)+'</b><span>دفعة الاستلام ('+nf.format(DEP_PCT)+'٪)</span><b>'+fmtP(p.final*DEP_PCT/100)+'</b>';
+}
 function openUnit(u){
   if(!u) return;
   const vw=VIEWS[u.v]||'';
   $('#uInfo').innerHTML=
     '<h3><bdi>'+esc(u.b)+'-'+esc(u.n)+'</bdi></h3><div class="bd">عمارة '+esc(u.b)+' · الدور '+(FLOORS[u.f]||'—')+'</div>'+
-    (u.s==='a'?'<div class="price"><small>السعر</small><b>'+(u.p?fmtP(u.p):'عند الطلب')+'</b>'+(u.p&&u.a?'<i>'+nf.format(Math.round(u.p/u.a))+' ج.م للمتر</i>':'')+'</div>'
+    (u.s==='a'?'<div class="price" id="uPriceBox"><small>السعر</small><b>'+(u.p?fmtP(u.p):'عند الطلب')+'</b>'+(u.p&&u.a?'<i>'+nf.format(Math.round(u.p/u.a))+' ج.م للمتر</i>':'')+'</div>'
       :'<div class="soldtag">'+(u.s==='r'?'محجوزة':'مباعة')+'</div>')+
     '<div class="kv">'+
       (u.a?'<span>المساحة</span><b>'+nf.format(u.a)+' م²</b>':'')+
-      (u.fin?'<span>التشطيب</span><b>'+esc(u.fin)+'</b>':'')+
+      (u.fin&&!(u.s==='a'&&u.p&&calcFull(u))?'<span>التشطيب</span><b>'+esc(u.fin)+'</b>':'')+
       (vw?'<span>الإطلالة</span><b>'+esc(vw)+'</b>':'')+
       (u.m!=null?'<span>النموذج</span><b>'+nf.format(u.m)+'</b>':'')+
     '</div>'+
+    (u.s==='a'&&u.p?'<div class="calc" id="uCalc"></div>':'')+
     '<div class="sp"></div>'+
     '<button class="ubtn soon" disabled>🛋️ رتّب العفش وشوفها 3D <small>قريبًا</small></button>';
+  if(u.s==='a'&&u.p) calcInit(u);
   const box=$('#uPlan');
   box.innerHTML='<div class="msg">جارى تحميل البلان…</div>';
   unitEl.classList.add('open');
@@ -1094,7 +1151,7 @@ function openUnit(u){
 }
 function closeUnit(){ unitEl.classList.remove('open'); $('#uPlan').innerHTML=''; }
 $('#uClose').onclick=()=>{poke();closeUnit();};
-unitEl.addEventListener('click',e=>{ if(e.target===unitEl){poke();closeUnit();} });
+/* v1.21: الشاشة بتقفل بالـ ✕ بس — مش بلمسة برّه ولا لوحدها */
 
 /* تكبير وتحريك البلان باللمس */
 function panzoom(box,img){
@@ -1132,6 +1189,7 @@ function hideHint(){ if(!hintGone){ hintGone=true; $('#hint').classList.add('gon
 function poke(){ idleT=performance.now(); if(autoRot){ autoRot=false; controls.autoRotate=false; } }
 poke();
 setInterval(()=>{
+  if(unitEl.classList.contains('open')) return;   /* v1.21: الوحدة مفتوحة → مافيش رجوع تلقائى */
   if(!autoRot&&performance.now()-idleT>IDLE_MS){
     closeUnit(); closePanel(); flyTo(HOME.pos,HOME.tgt,2200);
     setTimeout(()=>{ if(performance.now()-idleT>IDLE_MS){ autoRot=true; controls.autoRotate=true; controls.autoRotateSpeed=ROT_SPEED; $('#hint').classList.remove('gone'); hintGone=false; } },2300);
