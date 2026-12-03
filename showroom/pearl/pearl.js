@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.9';
+const V='?v=1.10';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -134,16 +134,33 @@ function playAudio(url,id){
 async function speakAI(words,id){
   let url=ttsCache.get(words);
   if(!url){
-    const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),9000);
-    const r=await fetch(window.PEARL_TTS_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:words}),signal:ctl.signal});
-    clearTimeout(t);
-    if(!r.ok) throw new Error('tts '+r.status);
-    const blob=await r.blob(); if(!blob.size) throw new Error('empty');
-    url=URL.createObjectURL(blob); ttsCache.set(words,url);
+    url=await fetchTTS(words); ttsCache.set(words,url);
     if(ttsCache.size>40){ const k=ttsCache.keys().next().value; URL.revokeObjectURL(ttsCache.get(k)); ttsCache.delete(k); }
   }
   if(id!==sayId) return;
   await playAudio(url,id);
+}
+/* v1.10: جمل انتظار بنفس الصوت — بتتجهّز أول ما الشوروم يفتح وتتقال فورًا
+   والرد الحقيقى بيتحضّر، فالعميل مايحسّش إن مستر بيرل واقف. */
+const FILLERS=['ثانية أشوفلك','سؤال حلو، استنى معايا','لحظة واحدة'];
+const fillerUrls=[]; let fillerIx=0;
+async function fetchTTS(words,ms){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms||9000);
+  try{
+    const r=await fetch(window.PEARL_TTS_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:words}),signal:ctl.signal});
+    if(!r.ok) throw new Error('tts '+r.status);
+    const blob=await r.blob(); if(!blob.size) throw new Error('empty');
+    return URL.createObjectURL(blob);
+  }finally{ clearTimeout(t); }
+}
+async function preloadFillers(){
+  if(!window.PEARL_TTS_URL) return;
+  for(const w of FILLERS){ try{ fillerUrls.push(await fetchTTS(w,15000)); }catch(e){ return; } }
+}
+setTimeout(preloadFillers,4000);
+function prefetchTTS(words){
+  if(!window.PEARL_TTS_URL||ttsCache.has(words)) return Promise.resolve();
+  return fetchTTS(words).then(url=>{ ttsCache.set(words,url); }).catch(()=>{});
 }
 function speakDevice(words,dur){
   if(window.speechSynthesis&&voice){
@@ -314,17 +331,23 @@ function pointAt(b,txt,spoken){
 /* ---------------- الذكاء الاصطناعى (المرحلة التانية) ---------------- */
 async function askAI(q){
   setPose('think'); show('بفكّر…');
+  /* جملة انتظار فورًا بنفس الصوت */
+  let fid=++sayId; stopAll(); let fillerDone=Promise.resolve();
+  if(fillerUrls.length){ const fu=fillerUrls[fillerIx++%fillerUrls.length]; setPose('idle'); fillerDone=Promise.race([playAudio(fu,fid).catch(()=>{}), new Promise(r=>setTimeout(r,3000))]); }
   try{
     const ctx=SR.UNITS().filter(u=>u.s==='a').map(u=>[u.b,u.n,u.f,u.a,u.v,u.fin,u.p].join('|')).join('\n');
     const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx})});
     if(!r.ok) throw new Error('ai '+r.status);
     const j=await r.json(); const a=String(j.answer||'').slice(0,600);
     if(!a) throw new Error('empty');
+    const spoken=a.replace(/B0?(\d+)/g,'بى $1');
+    await Promise.all([fillerDone, prefetchTTS(spoken)]);
+    if(fid!==sayId) return;   // العميل قاطعه بسؤال جديد
     setPose('idle');
     const b=j.building&&SR.BLD.find(x=>x.code===String(j.building).toUpperCase());
     if(b){ goTo(b,null,[b]); return pointAt(b,a,a.replace(/B0?(\d+)/g,'بى $1')); }
     say(a,{pose:'talk',spoken:a.replace(/B0?(\d+)/g,'بى $1')});
-  }catch(e){ setPose('idle'); say('السؤال ده مستشار المبيعات اللى فى المكتب هيجاوبك عليه بالتفصيل. وأنا أقدر أوريك الشقق المتاحة بالمساحة أو الإطلالة اللى تحبها.',{pose:'open'}); }
+  }catch(e){ await fillerDone; if(fid!==sayId) return; setPose('idle'); say('السؤال ده مستشار المبيعات اللى فى المكتب هيجاوبك عليه بالتفصيل. وأنا أقدر أوريك الشقق المتاحة بالمساحة أو الإطلالة اللى تحبها.',{pose:'open'}); }
 }
 
 /* ---------------- الميكروفون ---------------- */
