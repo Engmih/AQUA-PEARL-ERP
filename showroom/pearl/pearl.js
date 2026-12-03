@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.10';
+const V='?v=1.11';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -35,6 +35,7 @@ const css=`
 #pBar>*{direction:rtl}
 #pMic{width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:linear-gradient(160deg,#1fc5d6,#0e8f9e);color:#fff;display:grid;place-items:center;box-shadow:0 10px 26px rgba(14,143,158,.45);cursor:pointer;flex:none}
 #pMic svg{width:28px;height:28px}
+#pMic.conv{background:linear-gradient(160deg,#ffb347,#e07b00)}
 #pMic.rec{background:linear-gradient(160deg,#ff5d6c,#d62839);animation:pPulse 1.1s ease-in-out infinite}
 @keyframes pPulse{0%,100%{box-shadow:0 0 0 0 rgba(214,40,57,.5)}50%{box-shadow:0 0 0 14px rgba(214,40,57,0)}}
 .pChip{flex:none;background:rgba(13,34,54,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:10px 15px;font:600 14.5px/1 Tajawal,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
@@ -114,7 +115,7 @@ function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','
    الشفايف بتتحرك على قد علو الصوت الحقيقى. لو السيرفر ماردّش خلال ٩ ثوانى
    أو مفيش نت، بيرجع لصوت الجهاز (الرجالى لو موجود). */
 if(!('PEARL_TTS_URL' in window)) window.PEARL_TTS_URL='../pearl-tts';
-const ttsCache=new Map(); let curAudio=null, actx=null, sayId=0;
+const ttsCache=new Map(); let curAudio=null, actx=null, sayId=0, busyN=0;
 function stopAll(){ try{ if(curAudio){ curAudio.pause(); curAudio=null; } }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} flapStop(); }
 function playAudio(url,id){
   return new Promise((res,rej)=>{
@@ -134,7 +135,7 @@ function playAudio(url,id){
 async function speakAI(words,id){
   let url=ttsCache.get(words);
   if(!url){
-    url=await fetchTTS(words); ttsCache.set(words,url);
+    busyN++; try{ url=await fetchTTS(words); }finally{ busyN--; } ttsCache.set(words,url);
     if(ttsCache.size>40){ const k=ttsCache.keys().next().value; URL.revokeObjectURL(ttsCache.get(k)); ttsCache.delete(k); }
   }
   if(id!==sayId) return;
@@ -183,6 +184,7 @@ function say(text,{pose:p,sub,spoken}={}){
   const words=(spoken||text);
   const dur=Math.max(1800,words.length*75);
   const id=++sayId; stopAll();
+  if(convOn&&listening){ try{rec.abort();}catch(e){} }   // مايسمعش نفسه
   if(window.PEARL_TTS_URL){
     speakAI(words,id).then(()=>{ if(id===sayId) hideBubLater(6000); }).catch(e=>{ console.warn('pearl voice → device',e&&e.message); if(id===sayId) speakDevice(words,dur); });
     return;
@@ -329,7 +331,8 @@ function pointAt(b,txt,spoken){
 }
 
 /* ---------------- الذكاء الاصطناعى (المرحلة التانية) ---------------- */
-async function askAI(q){
+async function askAI(q){ busyN++; try{ return await askAI_(q); }finally{ busyN--; } }
+async function askAI_(q){
   setPose('think'); show('بفكّر…');
   /* جملة انتظار فورًا بنفس الصوت */
   let fid=++sayId; stopAll(); let fillerDone=Promise.resolve();
@@ -354,21 +357,43 @@ async function askAI(q){
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 const mic=document.getElementById('pMic'), typeBox=document.getElementById('pType'), inp=typeBox.querySelector('input');
 let rec=null, listening=false;
+/* v1.11: وضع المحادثة — دوسة واحدة والمايك يفضل مفتوح لحد ما تدوس تانى.
+   وهو بيتكلم المايك بيقف مؤقتًا (عشان مايسمعش نفسه) وبعدين يرجع يسمع لوحده.
+   لو مفيش كلام دقيقتين بيقفل لوحده. */
+let convOn=false, lastHeard=0, resumeT=null;
+const CONV_IDLE=120000;
+function pearlBusy(){ return busyN>0 || talking || (curAudio&&!curAudio.paused&&!curAudio.ended) || (window.speechSynthesis&&speechSynthesis.speaking); }
+function convStop(msg){ convOn=false; clearTimeout(resumeT); mic.classList.remove('conv','rec'); if(listening){ try{rec.abort();}catch(e){} } if(msg){ show(msg); hideBubLater(4000); } }
+function convResume(){
+  clearTimeout(resumeT); if(!convOn) return;
+  if(Date.now()-lastHeard>CONV_IDLE) return convStop('قفلت الميكروفون. دوس عليه لو عايز تسأل تانى.');
+  let quietSince=0;
+  const wait=()=>{ if(!convOn) return; const now=performance.now();
+    if(pearlBusy()) quietSince=0; else if(!quietSince) quietSince=now;
+    if(quietSince&&now-quietSince>=1200) listenOnce(); else resumeT=setTimeout(wait,200); };
+  resumeT=setTimeout(wait,200);
+}
 function startListen(){
   SR&&SR.poke();
+  if(!Rec){ sayId++; stopAll(); typeBox.style.display='flex'; inp.focus(); show('اكتب سؤالك هنا تحت 👇','الجهاز ده مش بيدعم الكلام بالصوت'); return; }
+  if(convOn){ convStop(); sayId++; stopAll(); show('قفلت الميكروفون.'); hideBubLater(2500); return; }
   sayId++; stopAll();
-  if(!Rec){ typeBox.style.display='flex'; inp.focus(); show('اكتب سؤالك هنا تحت 👇','الجهاز ده مش بيدعم الكلام بالصوت'); return; }
-  if(listening){ try{rec.stop();}catch(e){} return; }
+  convOn=true; lastHeard=Date.now(); mic.classList.add('conv'); listenOnce();
+}
+function listenOnce(){
+  if(!convOn||listening) return;
   rec=new Rec(); rec.lang='ar-EG'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
-  let finalTxt='';
-  rec.onstart=()=>{ listening=true; mic.classList.add('rec'); setPose('idle'); show('سامعك… اتكلم'); };
+  let finalTxt='', fatal=false;
+  rec.onstart=()=>{ listening=true; mic.classList.add('rec'); if(!pearlBusy()){ setPose('idle'); show('سامعك… اتكلم'); } };
   rec.onresult=e=>{ let t=''; for(let i=e.resultIndex;i<e.results.length;i++){ t+=e.results[i][0].transcript; if(e.results[i].isFinal) finalTxt=t; } show('«'+t+'»'); };
-  rec.onerror=e=>{ listening=false; mic.classList.remove('rec');
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){ typeBox.style.display='flex'; show('محتاج إذن الميكروفون','أو اكتب سؤالك تحت'); }
-    else if(e.error==='no-speech'){ show('ماسمعتش حاجة، دوس على الميكروفون وجرّب تانى.'); hideBubLater(4000); }
-    else if(e.error==='network'){ typeBox.style.display='flex'; show('التعرّف على الصوت محتاج إنترنت','اكتب سؤالك تحت'); } };
-  rec.onend=()=>{ listening=false; mic.classList.remove('rec'); if(finalTxt) ask(finalTxt); };
-  try{ rec.start(); }catch(e){ listening=false; }
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){ fatal=true; convStop(); typeBox.style.display='flex'; show('محتاج إذن الميكروفون','أو اكتب سؤالك تحت'); }
+    else if(e.error==='network'){ fatal=true; convStop(); typeBox.style.display='flex'; show('التعرّف على الصوت محتاج إنترنت','اكتب سؤالك تحت'); } };
+  rec.onend=()=>{ listening=false; mic.classList.remove('rec'); if(fatal||!convOn) return;
+    if(finalTxt){ lastHeard=Date.now(); ask(finalTxt); }
+    else if(bub.textContent==='سامعك… اتكلم'){ bub.classList.remove('on'); }
+    convResume(); };
+  try{ rec.start(); }catch(e){ listening=false; convResume(); }
 }
 mic.onclick=startListen;
 root.querySelector('.hit').onclick=startListen;
