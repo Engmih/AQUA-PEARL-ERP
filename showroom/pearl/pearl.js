@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.12';
+const V='?v=1.13';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -313,7 +313,7 @@ function descr(r){ return (r.view==='lagoon'?' على اللاجون':r.view==='
 function speakable(txt,ps){ let s=txt.replace(/B0?(\d+)/g,'بى $1').replace(/٬/g,''); if(ps&&ps.length) s=s.replace(fmtM(Math.min(...ps)),fmtMs(Math.min(...ps))); return s.replace('دوس على أى وحدة تشوف البلان بتاعها.',''); }
 function mode(a){ const c={}; let b=a[0],m=0; a.forEach(x=>{ c[x]=(c[x]||0)+1; if(c[x]>m){m=c[x];b=x;} }); return b; }
 function goTo(b,f,list){
-  SR.closeUnit&&SR.closeUnit();
+  /* v1.21: شاشة الوحدة مابتتقفلش غير بالـ ✕ */
   SR.setAvailOnly(true);
   SR.selectBuilding(b);
   if(f!=null) setTimeout(()=>SR.setFloor(f),60);
