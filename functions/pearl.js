@@ -1,5 +1,5 @@
 /* =====================================================================
-   مستر بيرل — المخ (Cloudflare Pages Function)  ·  v1.0
+   مستر بيرل — المخ (Cloudflare Pages Function)  ·  v1.1
    العنوان: /pearl  (POST)
    - مفتاح جيميناي محفوظ فى إعدادات كلاودفلير (GEMINI_KEY) — مش فى الصفحة،
      فمحدش يقدر ياخده من المتصفح.
@@ -17,6 +17,27 @@ const SYSTEM = `إنت "مستر بيرل"، مساعد المبيعات فى ش
 رجّع JSON بس بالشكل ده من غير أى كلام تانى:
 {"answer":"ردك هنا","building":"كود العمارة زى B07 أو MALL لو الرد عن عمارة واحدة، وإلا سيبه فاضى"}`;
 
+/* v1.1: بيجرّب كذا موديل وكذا طريقة لإرسال المفتاح، لأن جوجل بتغيّر أسماء الموديلات،
+   والمفاتيح الجديدة (AQ.) بعض الحسابات بتقبلها فى الهيدر وبعضها فى الرابط */
+const MODELS = env => [env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-2.5-flash', 'gemini-2.0-flash'].filter(Boolean);
+async function callGemini(env, payload, trace) {
+  for (const model of MODELS(env)) {
+    for (const how of ['header', 'query']) {
+      const base = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+      const url = how === 'query' ? base + '?key=' + encodeURIComponent(env.GEMINI_KEY) : base;
+      const headers = { 'content-type': 'application/json' };
+      if (how === 'header') headers['x-goog-api-key'] = env.GEMINI_KEY;
+      let r;
+      try { r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) }); }
+      catch (e) { trace && trace.push({ model, how, status: 'network' }); continue; }
+      if (r.ok) { trace && trace.push({ model, how, status: 200 }); return await r.json(); }
+      let msg = ''; try { const j = await r.json(); msg = (j.error && (j.error.status + ' ' + j.error.message)) || ''; } catch (e) {}
+      trace && trace.push({ model, how, status: r.status, msg: msg.slice(0, 160) });
+      if (r.status === 404) break;          /* الموديل مش موجود — جرّب اللى بعده */
+    }
+  }
+  return null;
+}
 export async function onRequestPost({ request, env }) {
   const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
   try {
@@ -25,19 +46,12 @@ export async function onRequestPost({ request, env }) {
     const q = String(body.q || '').slice(0, 400).trim();
     const units = String(body.units || '').slice(0, 12000);
     if (!q) return json({ error: 'empty' }, 400);
-    const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY },
-      body: JSON.stringify({
+    const j = await callGemini(env, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: 'الوحدات المتاحة دلوقتى:\n' + units + '\n\nسؤال العميل: ' + q }] }],
-        generationConfig: { temperature: 0.4, maxOutputTokens: 400, responseMimeType: 'application/json' }
-      })
-    });
-    if (!r.ok) return json({ error: 'ai', status: r.status }, 502);
-    const j = await r.json();
+        generationConfig: { temperature: 0.4, maxOutputTokens: 600, responseMimeType: 'application/json' }
+      });
+    if (!j) return json({ error: 'ai' }, 502);
     const txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
     let out = {};
     try { out = JSON.parse(txt); } catch (e) { out = { answer: txt }; }
@@ -46,5 +60,15 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'fail' }, 500);
   }
 }
-/* أى طريقة غير POST */
-export async function onRequest() { return new Response('Mr. Pearl', { status: 405 }); }
+/* GET /pearl?test=1 — فحص: المفتاح موجود؟ وجوجل بترد بإيه؟ (مابيطلّعش المفتاح نفسه) */
+export async function onRequestGet({ request, env }) {
+  const u = new URL(request.url);
+  if (!u.searchParams.has('test')) return new Response('Mr. Pearl v1.1', { status: 200 });
+  const trace = [];
+  const out = { hasKey: !!env.GEMINI_KEY, keyType: env.GEMINI_KEY ? (env.GEMINI_KEY.slice(0, 3) === 'AIz' ? 'AIza' : env.GEMINI_KEY.slice(0, 3)) : '', trace };
+  if (env.GEMINI_KEY) {
+    const j = await callGemini(env, { contents: [{ role: 'user', parts: [{ text: 'قول: أهلاً' }] }], generationConfig: { maxOutputTokens: 20 } }, trace);
+    out.ok = !!j;
+  }
+  return new Response(JSON.stringify(out, null, 1), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+}
