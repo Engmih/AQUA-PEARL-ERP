@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.8';
+const V='?v=1.9';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -101,22 +101,55 @@ let voice=null;
 function pickVoice(){
   const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];
   const ar=vs.filter(v=>/^ar/i.test(v.lang));
-  voice=ar.find(v=>/EG/i.test(v.lang))||ar.find(v=>/google/i.test(v.name))||ar.find(v=>/natural|online/i.test(v.name))||ar[0]||null;
+  /* v1.9: صوت راجل الأول (شاكر على Edge وغيره)، وبعدين أى صوت عربى */
+  const MALE=/shakir|hamed|naayf|taim|moaz|omar|hamdan|rami|fahed|bassel|jamal|male|ذكر/i;
+  voice=ar.find(v=>MALE.test(v.name)&&/EG/i.test(v.lang))||ar.find(v=>MALE.test(v.name))||ar.find(v=>/EG/i.test(v.lang))||ar.find(v=>/google/i.test(v.name))||ar.find(v=>/natural|online/i.test(v.name))||ar[0]||null;
 }
 if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; }
 let bubT=null;
 function show(text,sub){ bub.innerHTML=esc(text)+(sub?'<small>'+esc(sub)+'</small>':''); bub.classList.add('on'); clearTimeout(bubT); }
 function hideBubLater(ms){ clearTimeout(bubT); bubT=setTimeout(()=>bub.classList.remove('on'),ms); }
 function esc(s){ return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
-function say(text,{pose:p,sub,spoken}={}){
-  show(text,sub);
-  if(p) setPose(p,Math.max(2600,text.length*70));
-  const words=(spoken||text);
-  const dur=Math.max(1800,words.length*75);
+/* ---------- v1.9: صوت راجل طبيعى من جيميناي (/pearl-tts) ----------
+   الشفايف بتتحرك على قد علو الصوت الحقيقى. لو السيرفر ماردّش خلال ٩ ثوانى
+   أو مفيش نت، بيرجع لصوت الجهاز (الرجالى لو موجود). */
+if(!('PEARL_TTS_URL' in window)) window.PEARL_TTS_URL='../pearl-tts';
+const ttsCache=new Map(); let curAudio=null, actx=null, sayId=0;
+function stopAll(){ try{ if(curAudio){ curAudio.pause(); curAudio=null; } }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} flapStop(); }
+function playAudio(url,id){
+  return new Promise((res,rej)=>{
+    const a=new Audio(url); curAudio=a; let raf=0, an=null, buf=null;
+    try{ actx=actx||new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume();
+      const src=actx.createMediaElementSource(a); an=actx.createAnalyser(); an.fftSize=512; src.connect(an); an.connect(actx.destination); buf=new Uint8Array(an.fftSize); }catch(e){ an=null; }
+    const tick=()=>{ if(id!==sayId||a.paused) return;
+      if(an){ an.getByteTimeDomainData(buf); let s2=0; for(let i=0;i<buf.length;i++){ const v=(buf[i]-128)/128; s2+=v*v; } const rms=Math.sqrt(s2/buf.length);
+        if(pose==='idle'){ mouth.style.transition='opacity .05s'; mouth.style.opacity=rms>0.045?1:0; } }
+      raf=requestAnimationFrame(tick); };
+    a.onplay=()=>{ talking=true; if(!an) flapStart(); else tick(); };
+    a.onended=()=>{ cancelAnimationFrame(raf); flapStop(); res(); };
+    a.onerror=()=>{ cancelAnimationFrame(raf); flapStop(); rej(new Error('audio')); };
+    a.play().catch(rej);
+  });
+}
+async function speakAI(words,id){
+  let url=ttsCache.get(words);
+  if(!url){
+    const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),9000);
+    const r=await fetch(window.PEARL_TTS_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:words}),signal:ctl.signal});
+    clearTimeout(t);
+    if(!r.ok) throw new Error('tts '+r.status);
+    const blob=await r.blob(); if(!blob.size) throw new Error('empty');
+    url=URL.createObjectURL(blob); ttsCache.set(words,url);
+    if(ttsCache.size>40){ const k=ttsCache.keys().next().value; URL.revokeObjectURL(ttsCache.get(k)); ttsCache.delete(k); }
+  }
+  if(id!==sayId) return;
+  await playAudio(url,id);
+}
+function speakDevice(words,dur){
   if(window.speechSynthesis&&voice){
     try{
       speechSynthesis.cancel();
-      const u=new SpeechSynthesisUtterance(words); u.voice=voice; u.lang=voice.lang; u.rate=1.0; u.pitch=1.0;
+      const u=new SpeechSynthesisUtterance(words); u.voice=voice; u.lang=voice.lang; u.rate=1.0; u.pitch=0.9;
       u.onstart=()=>flapStart();
       u.onend=u.onerror=()=>{ flapStop(); hideBubLater(6000); };
       speechSynthesis.speak(u);
@@ -126,6 +159,18 @@ function say(text,{pose:p,sub,spoken}={}){
   }
   /* مفيش صوت عربى على الجهاز: البُق بيتحرك والكلام مكتوب */
   flapStart(); setTimeout(()=>{ flapStop(); hideBubLater(7000); },dur);
+}
+function say(text,{pose:p,sub,spoken}={}){
+  show(text,sub);
+  if(p) setPose(p,Math.max(2600,text.length*70));
+  const words=(spoken||text);
+  const dur=Math.max(1800,words.length*75);
+  const id=++sayId; stopAll();
+  if(window.PEARL_TTS_URL){
+    speakAI(words,id).then(()=>{ if(id===sayId) hideBubLater(6000); }).catch(e=>{ console.warn('pearl voice → device',e&&e.message); if(id===sayId) speakDevice(words,dur); });
+    return;
+  }
+  speakDevice(words,dur);
 }
 
 /* ---------------- الفهم ---------------- */
@@ -288,7 +333,7 @@ const mic=document.getElementById('pMic'), typeBox=document.getElementById('pTyp
 let rec=null, listening=false;
 function startListen(){
   SR&&SR.poke();
-  if(window.speechSynthesis) speechSynthesis.cancel(); flapStop();
+  sayId++; stopAll();
   if(!Rec){ typeBox.style.display='flex'; inp.focus(); show('اكتب سؤالك هنا تحت 👇','الجهاز ده مش بيدعم الكلام بالصوت'); return; }
   if(listening){ try{rec.stop();}catch(e){} return; }
   rec=new Rec(); rec.lang='ar-EG'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
