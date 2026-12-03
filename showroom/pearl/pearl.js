@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.11';
+const V='?v=1.12';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -416,7 +416,7 @@ function boot(){
   new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']});
   const u=document.getElementById('unit'); if(u) new MutationObserver(sync).observe(u,{attributes:true,attributeFilter:['class']});
   sync();
-  setTimeout(()=>{ say('أهلاً بيك فى أكوا بيرل سيتى! أنا مستر بيرل. دوس على الميكروفون واسألنى عن أى شقة.',{pose:'wave'}); },1800);
+  setTimeout(()=>{ say('أهلاً بيك فى أكوا بيرل سيتى! أنا مستر بيرل. دوس على الميكروفون، واسألنى عن المكان اللى هيغيّر شكل حياتك فى الإسماعيلية.',{pose:'wave'}); },1800);
   /* كل شوية وهو فاضى: حركة صغيرة عشان يبان عايش */
   setInterval(()=>{ if(pose==='idle'&&!talking&&Math.random()<0.35){ const p=['thumbs','open','think'][Math.floor(Math.random()*3)]; setPose(p,2200); } },22000);
 }
