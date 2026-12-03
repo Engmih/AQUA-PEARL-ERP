@@ -1,5 +1,5 @@
 /* =====================================================================
-   مستر بيرل — الصوت (Cloudflare Pages Function)  ·  v1.0
+   مستر بيرل — الصوت (Cloudflare Pages Function)  ·  v1.1
    العنوان: /pearl-tts  (POST {text})  →  ملف WAV
    صوت راجل عربى طبيعى من جيميناي، بنفس المفتاح (GEMINI_KEY).
    GET /pearl-tts?test=1 — فحص (مابيطلّعش المفتاح)
@@ -15,7 +15,7 @@ function wavWrap(pcm, rate) {
   const out = new Uint8Array(44 + pcm.length); out.set(new Uint8Array(h), 0); out.set(pcm, 44); return out;
 }
 async function tts(env, text, trace) {
-  const prompt = 'اقرأ الكلام ده بصوت راجل مصرى، بنبرة ودودة ومتحمسة وطبيعية زى موظف استقبال مبتسم، ومتقراش الجملة دى نفسها:\n' + text;
+  const prompt = text;  // v1.1: من غير تعليمات — الموديل كان بيقراها بصوت عالى
   const voice = VOICE(env);
   const configs = [{ voiceConfig: { voice } }, { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } }];
   for (const model of MODELS(env)) {
