@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.20 (المايك بيفضل مفتوح لحد ما تقفله، جملة انتظار فورية بنفس صوت مستر بيرل، صوت راجل طبيعى لمستر بيرل، مستر بيرل بيرد على أى سؤال من المخ على كلاودفلير، شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.21 (الموديل الجديد بالفرش الحقيقى، ألوان أرضيات زى فيديو لوميون، ترحيب جديد، المايك بيفضل مفتوح لحد ما تقفله، جملة انتظار فورية بنفس صوت مستر بيرل، صوت راجل طبيعى لمستر بيرل، مستر بيرل بيرد على أى سؤال من المخ على كلاودفلير، شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -157,7 +157,7 @@ button{font-family:inherit;cursor:pointer;border:0}
 <div id="labels"></div>
 
 <div id="top">
-  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.20</span></small></div></div>
+  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.21</span></small></div></div>
   <div class="sp"></div>
   <div id="live" title=""><i></i><span>—</span></div>
   <button class="tbtn" id="bAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">كل المتاح</span></button>
@@ -188,8 +188,8 @@ button{font-family:inherit;cursor:pointer;border:0}
 
 <div id="load"><div class="in"><div class="mk"></div><b>AQUA PEARL CITY</b><div class="bar"><i id="lbar"></i></div></div></div>
 
-<script src="data.js?v=1.16"></script>
-<script src="pearl/pearl.js?v=1.11" defer></script>
+<script src="data.js?v=1.17"></script>
+<script src="pearl/pearl.js?v=1.12" defer></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -511,7 +511,7 @@ function remapColor(col){
 }
 const loader=new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 /* شاشة المكتب: الموديل التفصيلى (٣ مليون مثلث). الموبايل: الخفيف */
-const MODEL=({pc:'site_hd.glb?v=9',screen:'site_md.glb?v=9',phone:'site.glb?v=9'})[QS.get('q')||PROFILE]||'site.glb?v=9';
+const MODEL=({pc:'site_hd.glb?v=10',screen:'site_md.glb?v=10',phone:'site.glb?v=10'})[QS.get('q')||PROFILE]||'site.glb?v=10';
 /* ---------- ملمس الأرضيات: نجيلة وأسفلت وبلاط — بيتطبع على الأسطح الأفقية بس ---------- */
 function detailTex(kind){
   const N=512, cv=document.createElement('canvas'); cv.width=cv.height=N; const g=cv.getContext('2d');
@@ -539,7 +539,7 @@ function plankTex(){ const N=512,cv=document.createElement('canvas'); cv.width=c
 const DETAIL={planks:{map:plankTex(),scale:4.0,amt:0.9},grass:{map:detailTex('grass'),scale:2.6,amt:1.0},asphalt:{map:detailTex('asphalt'),scale:3.5,amt:0.85},paving:{map:detailTex('paving'),scale:4.8,amt:0.7}};
 /* الإضاءة المحسوبة مسبقًا: ضل الشمس + الظل الناعم، مقاس على حدود الموقع بالمتر */
 const LM={tex:null,rect:new THREE.Vector4(-166,-162,332,324)};
-LM.tex=new THREE.TextureLoader().load('lightmap.jpg?v=1.5.1',()=>need());
+LM.tex=new THREE.TextureLoader().load('lightmap.jpg?v=1.21',()=>need());
 LM.tex.flipY=false; LM.tex.colorSpace=THREE.NoColorSpace; LM.tex.wrapS=LM.tex.wrapT=THREE.ClampToEdgeWrapping;
 function bakeInject(m,kind){
   const D=kind?DETAIL[kind]:null;
