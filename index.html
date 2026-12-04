@@ -5424,7 +5424,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.29';
+const APP_VER  = 'v62.30';
 const APP_BUILD= '2026-12-05';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -13779,6 +13779,7 @@ const AP_GUIDE={
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
   ['🤖 مستر بيرل الذكى (فى التطبيق)','دوس على أيقونة مستر بيرل واسأله بالكتابة أو بالمايك 🎤 عن أى حاجة فى المشروع ومميزاته وخدماته، فيرد بالعامية مكتوب وبصوته. «إنت مين؟» بيرد عليها بالفيديو. العميل يقدر يسأله عن حسابه («قسطى الجاى إمتى؟» «فاضلى كام؟» «دفعت كام؟») والرد بيتحسب على جهازه — بيانات العميل مابتتبعتش لأى خدمة. معلوماته من فيلم المشروع ومن «أماكن مستر بيرل» و«❓ أسئلة وإجابات مستر بيرل» فى داشبورد الشوروم، ومابيخترعش أرقام ولا مواعيد.'],
+  ['📝 أسئلة العملاء لمستر بيرل','فى تاب «🏙️ الشوروم»: كل سؤال اتسأل لمستر بيرل فى الشوروم أو من حساب عميل بيتسجل (السؤال بس، من غير أى بيانات)، والمتكرر بيتجمّع ومعاه عدده. «⏳ لسه» = لسه ماتجاوبش. دوس «✍️ جاوب» فيفتح محرر الأسئلة والإجابات والسؤال مكتوب ← قول الإجابة 🎤 ← «✨ صيغها» ← «💾 حفظ»، فيتعلّم ✅ ومستر بيرل يرد بيها بعد كده. 🗑️ لمسح سؤال مش مهم.'],
   ['❓ أسئلة وإجابات مستر بيرل','من تاب «🏙️ الشوروم»: «➕ سؤال جديد» ← اكتب السؤال ← قول الإجابة بكلامك 🎤 ← «✨ صيغها» ← راجع ← «💾 حفظ». مستر بيرل فى التطبيق وفى الشوروم بيعتمد عليها فى ردوده.'],
   ['📍 أماكن مستر بيرل','من داشبورد الشوروم ← «📍 أماكن مستر بيرل»: «➕ مكان جديد» ← دوس على المكان على الموقع ← اكتب اسمه ← دوس 🎤 واشرحه بكلامك ← «✨ صيغها» فيعيد كتابته بالعامية بأسلوب موظف مبيعات (من غير ما يزوّد أى معلومة) ← راجع وعدّل ← «🔊 اسمعها» ← «💾 حفظ». لما عميل يسأل عن المكان (مثلاً «فين حمام الأطفال؟» أو «وريني حمامات السباحة») مستر بيرل يطير للمكان ويشاور عليه ويقول الصياغة. ✏️ للتعديل و🗑️ للمسح.'],
   ['🏙️ داشبورد الشوروم (للمدير)','تاب «🏙️ الشوروم» بيظهر للمدير بس: فوق حالة آخر نشر للوحدات وعددها وزرار «انشر دلوقتى» و«افتح الشوروم»، وتحت الشوروم نفسه فى وضع التظبيط — تختار العمارة والنموذج وتدوس على مكان الشقة على العمارة، فيتحفظ على السحابة على طول، وأى عميل يدوس «👁️ شوف الفيو» فى شاشة الوحدة يشوف المنظر من المكان الصح. اللى بيتحفظ إحداثيات بس، مفيهاش أى بيانات.'],
@@ -14685,9 +14686,10 @@ function renderShowroomAdm(){
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="apSrAdmPublish()">🔄 انشر الوحدات دلوقتى</button>'
     +'<a class="btn" href="showroom/" target="_blank" rel="noopener">🖥️ افتح الشوروم</a></div></div>'
     +'<p class="gray-note">من اللوحة اللى على الشمال: <b>🏠 أماكن الشقق</b> — اختار العمارة والنموذج ودوس على مكان الشقة. <b>📍 أماكن مستر بيرل</b> — علّم أى مكان (حمام سباحة، كافيه…) واشرحه بصوتك، ودوس «✨ صيغها» فمستر بيرل يصيغه بالعامية ويقوله للعميل لما يسأل. كله بيتحفظ على السحابة على طول.</p>'
+    +'<div class="card" id="srQlog" style="margin-bottom:10px"></div>'
     +'<div class="card" id="srFaq" style="margin-bottom:10px"></div>'
     +'<iframe id="srAdmFrame" src="showroom/?setup=1" title="الشوروم — وضع التظبيط" style="width:100%;height:calc(100vh - 260px);min-height:520px;border:0;border-radius:14px;background:#0b1d2e"></iframe>';
-  apSrAdmInfo(); apFaqRender();
+  apSrAdmInfo(); apFaqRender(); apQlogRender();
   if(!AP_SR_MSG){ AP_SR_MSG=true;
     window.addEventListener('message',function(e){
       if(e.origin!==location.origin||!e.data) return;
@@ -14735,7 +14737,9 @@ async function apFaqAI(){ apFaqKeep(); const e=AP_FAQ_ED, m=$('#fqMsg'); if(!e.r
   catch(x){ m.textContent='تعذرت الصياغة ('+(x&&x.message)+') — تقدر تكتبها بإيدك.'; } }
 async function apFaqSave(){ apFaqKeep(); apFaqMicStop(); const e=AP_FAQ_ED, m=$('#fqMsg');
   if(!e.q||!e.a){ m.textContent='اكتب السؤال والإجابة اللى هيقولها.'; return; }
-  try{ await window.apShowroomFaqSet(e.id,e); AP_FAQ[e.id]={q:e.q,a:e.a,raw:e.raw}; AP_FAQ_ED=null; toast('✔ اتحفظ السؤال','ok'); apFaqRender(); apSrAdmInfo(); }
+  try{ await window.apShowroomFaqSet(e.id,e); AP_FAQ[e.id]={q:e.q,a:e.a,raw:e.raw};
+    if(e.logIds&&e.logIds.length){ try{ await window.apQLogMark(e.logIds,e.id); e.logIds.forEach(id=>{ if(AP_QLOG&&AP_QLOG[id]) AP_QLOG[id].faq=e.id; }); }catch(x){} }
+    AP_FAQ_ED=null; toast('✔ اتحفظ السؤال','ok'); apFaqRender(); apQlogRender(); apSrAdmInfo(); }
   catch(x){ m.textContent='تعذر الحفظ: '+(x&&x.message); } }
 function apFaqMicStop(){ if(AP_FAQ_REC){ try{ AP_FAQ_REC.stop(); }catch(e){} AP_FAQ_REC=null; } const b=$('#fqMic'); if(b) b.textContent='🎤 اتكلم'; }
 function apFaqMic(){
@@ -14746,6 +14750,32 @@ function apFaqMic(){
   rec.onend=()=>{ AP_FAQ_REC=null; const b=$('#fqMic'); if(b) b.textContent='🎤 اتكلم'; };
   try{ rec.start(); $('#fqMic').textContent='⏹ وقّف'; }catch(e){ AP_FAQ_REC=null; }
 }
+/* v62.30 — 📝 أسئلة العملاء: كل اللى اتسأل لمستر بيرل (شوروم + تطبيق)، والمتكرر بيتجمّع */
+let AP_QLOG=null, AP_QLOG_ALL=false;
+const apQn=s=>String(s||'').replace(/[؟?!.،,]/g,' ').replace(/[ً-ْـ]/g,'').replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
+async function apQlogRender(reload){
+  const box=$('#srQlog'); if(!box) return;
+  if(AP_QLOG==null||reload){ box.innerHTML='<h3>📝 أسئلة العملاء لمستر بيرل</h3><p class="gray-note">⏳ بيحمّل…</p>';
+    try{ AP_QLOG=await window.apQLogList(); }catch(e){ box.innerHTML='<h3>📝 أسئلة العملاء لمستر بيرل</h3><p class="gray-note">تعذرت القراءة: '+esc(e&&e.message)+' — اتأكد إن قاعدة Firebase اتضافت.</p>'; return; } }
+  const faqN=new Set(Object.values(AP_FAQ||{}).map(f=>apQn(f.q)));
+  const G=new Map();
+  Object.entries(AP_QLOG).forEach(([id,r])=>{ if(!r||!r.q) return; const k=apQn(r.q); let g=G.get(k); if(!g){ g={q:r.q,ids:[],n:0,last:0,src:new Set(),faq:null}; G.set(k,g); }
+    g.ids.push(id); g.n++; g.src.add(r.src); if((r.at||0)>g.last){ g.last=r.at||0; g.q=r.q; } if(r.faq) g.faq=r.faq; });
+  let L=[...G.entries()].map(([k,g])=>Object.assign(g,{done:!!g.faq||faqN.has(k)})).sort((a,b)=>b.last-a.last);
+  const pend=L.filter(g=>!g.done).length;
+  if(!AP_QLOG_ALL) L=L.filter(g=>!g.done);
+  let h='<h3>📝 أسئلة العملاء لمستر بيرل</h3><p class="gray-note">كل سؤال اتسأل فى الشوروم أو من حساب عميل (السؤال بس — من غير أى بيانات). دوس «✍️ جاوب» وقول الإجابة بصوتك، فمستر بيرل يرد بيها بعد كده.</p>'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><button class="btn '+(AP_QLOG_ALL?'':'aqua')+'" onclick="AP_QLOG_ALL=false;apQlogRender()">⏳ لسه ('+pend+')</button><button class="btn '+(AP_QLOG_ALL?'aqua':'')+'" onclick="AP_QLOG_ALL=true;apQlogRender()">📋 الكل ('+G.size+')</button><button class="btn" onclick="apQlogRender(true)">🔄 تحديث</button></div>';
+  h+=L.length?L.slice(0,300).map((g,i)=>'<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:7px 0"><div style="flex:1;min-width:0"><b>'+esc(g.q)+'</b><div class="gray-note" style="margin-top:2px">'+(g.done?'✅ متجاوب':'⏳ لسه')+' · اتسأل '+g.n+' مرة · '+[...g.src].map(x=>x==='sr'?'🖥️ شوروم':'📱 تطبيق').join(' و ')+(g.last?' · آخر مرة '+new Date(g.last).toLocaleString('ar-EG'):'')+'</div></div>'
+      +'<button class="btn" onclick="apQlogAnswer('+i+')">✍️ جاوب</button><button class="btn" onclick="apQlogDel('+i+')">🗑️</button></div>').join(''):'<p class="gray-note">'+(AP_QLOG_ALL?'لسه محدش سأل حاجة.':'مفيش أسئلة مستنية إجابة 👌')+'</p>';
+  box.innerHTML=h; box.__list=L;
+}
+function apQlogAnswer(i){ const g=($('#srQlog').__list||[])[i]; if(!g) return;
+  const ex=g.faq&&AP_FAQ&&AP_FAQ[g.faq]?g.faq:Object.keys(AP_FAQ||{}).find(id=>apQn(AP_FAQ[id].q)===apQn(g.q));
+  AP_FAQ_ED=ex?Object.assign({id:ex},AP_FAQ[ex]):{id:'q'+Date.now().toString(36),q:g.q,raw:'',a:''}; AP_FAQ_ED.logIds=g.ids.slice();
+  apFaqRender(); const f=$('#srFaq'); if(f) f.scrollIntoView({behavior:'smooth',block:'start'}); }
+async function apQlogDel(i){ const g=($('#srQlog').__list||[])[i]; if(!g||!confirm('امسح السؤال «'+g.q+'» من السجل؟')) return;
+  try{ await window.apQLogDel(g.ids); g.ids.forEach(id=>{ delete AP_QLOG[id]; }); toast('🗑️ اتمسح','ok'); apQlogRender(); }catch(e){ toast('تعذر المسح: '+(e&&e.message),'err'); } }
 async function apSrAdmInfo(){
   const el=$('#srAdmInfo'); if(!el) return;
   if(typeof window.apShowroomInfo!=='function'){ el.textContent='السحابة مش مهيأة على الجهاز ده'; return; }
@@ -15254,6 +15284,7 @@ function mpAccount(q){
 }
 async function mpChat(q){
   q=String(q||'').trim(); if(!q||MP_BUSY) return;
+  try{ window.apQLog&&window.apQLog(q,'app'); }catch(e){}   /* v62.30: السؤال بس بيتسجل لداشبورد الشوروم */
   mpStopVoice(); mpLog('u',q);
   const t=mpN(q);
   if(/انت مين|مين انت|اسمك ايه|عرفني بنفسك|انت ايه/.test(t)&&MP_QA[0]){ mpAsk(0); return; }
@@ -22077,6 +22108,18 @@ function apSetAttUrl(key,url){
     Object.values(P).forEach(p => { if (p && p.n && p.t) L.push('مكان «' + p.n + '»: ' + p.t); });
     return L.join('\n').slice(0, 8000);
   };
+  /* v62.30 — سجل أسئلة العملاء لمستر بيرل (السؤال بس — من غير أى بيانات) */
+  window.apQLog = function (q, src) {
+    try {
+      const t = String(q || '').trim().slice(0, 300); if (t.length < 2) return;
+      if (rtdb && firebase && firebase.database) { rtdb.ref('showroom_qlog').push({ q: t, src: src === 'sr' ? 'sr' : 'app', at: firebase.database.ServerValue.TIMESTAMP }).catch(function () {}); return; }
+      const base = ((cfgGet() || {}).databaseURL || 'https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app').replace(/\/$/, '');
+      fetch(base + '/showroom_qlog.json', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q: t, src: 'app', at: { '.sv': 'timestamp' } }) }).catch(function () {});
+    } catch (e) {}
+  };
+  window.apQLogList = async function () { if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط'); return (await rtdb.ref('showroom_qlog').orderByChild('at').limitToLast(2000).get()).val() || {}; };
+  window.apQLogMark = async function (ids, faqId) { if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط'); const u = {}; ids.forEach(id => { if (/^[-A-Za-z0-9_]{6,40}$/.test(id)) u[id + '/faq'] = faqId || null; }); return rtdb.ref('showroom_qlog').update(u); };
+  window.apQLogDel = async function (ids) { if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط'); const u = {}; ids.forEach(id => { if (/^[-A-Za-z0-9_]{6,40}$/.test(id)) u[id] = null; }); return rtdb.ref('showroom_qlog').update(u); };
   window.apShowroomFaqList = async function () { if (!rtdb) throw new Error('السحابة مش مهيأة'); return (await rtdb.ref('showroom/faq').get()).val() || {}; };
   window.apShowroomFaqSet = async function (id, d) {
     if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
