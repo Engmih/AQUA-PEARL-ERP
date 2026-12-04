@@ -1,5 +1,5 @@
 /* =====================================================================
-   مستر بيرل — المخ (Cloudflare Pages Function)  ·  v1.2
+   مستر بيرل — المخ (Cloudflare Pages Function)  ·  v1.3
    العنوان: /pearl  (POST)
    - مفتاح جيميناي محفوظ فى إعدادات كلاودفلير (GEMINI_KEY) — مش فى الصفحة،
      فمحدش يقدر ياخده من المتصفح.
@@ -15,7 +15,17 @@ const SYSTEM = `إنت "مستر بيرل"، مساعد المبيعات فى ش
 - ماتتكلمش أبدًا عن عملاء ولا مدفوعات ولا حسابات الشركة، ولا تقول إنك ذكاء اصطناعى من شركة معيّنة. إنت مستر بيرل.
 - لو السؤال بعيد عن المشروع خالص، رجّع الكلام بلطف للشقق والمشروع.
 رجّع JSON بس بالشكل ده من غير أى كلام تانى:
-{"answer":"ردك هنا","building":"كود العمارة زى B07 أو MALL لو الرد عن عمارة واحدة، وإلا سيبه فاضى"}`;
+{"answer":"ردك هنا","building":"كود العمارة زى B07 أو MALL لو الرد عن عمارة واحدة، وإلا سيبه فاضى","place":"رقم المكان من «أماكن المشروع» لو الرد عن مكان واحد منها، وإلا سيبه فاضى"}
+- لو فيه «أماكن المشروع» مع السؤال: دى أماكن المدير شرحها بنفسه — اعتمد على كلامه عنها بس.`;
+
+/* v1.3: صياغة شرح المدير للمكان بالعامية — من غير ما تزوّد أى معلومة */
+const REWRITE = `إنت كاتب محتوى مبيعات عقارى مصرى محترف.
+هيجيلك اسم مكان فى مشروع "أكوا بيرل سيتى" وشرح المدير ليه بكلامه (ممكن يكون مكتوب من الصوت وفيه أخطاء).
+اكتب الشرح من جديد بالعامية المصرية بأسلوب موظف مبيعات محترف وودود، كأنه بيكلم عميل قدامه، وهيتقال بالصوت.
+- استخدم المعلومات اللى فى كلام المدير بس. ماتزوّدش أى معلومة أو رقم أو ميزة مش مذكورة.
+- لو فيه رقم أو مساحة أو مواعيد اكتبها زى ما هى.
+- من ٢ لـ ٤ جمل، من غير إيموجى، ومن غير عناوين.
+رجّع JSON بس: {"answer":"الصياغة هنا"}`;
 
 /* v1.1: بيجرّب كذا موديل وكذا طريقة لإرسال المفتاح، لأن جوجل بتغيّر أسماء الموديلات،
    والمفاتيح الجديدة (AQ.) بعض الحسابات بتقبلها فى الهيدر وبعضها فى الرابط */
@@ -43,19 +53,33 @@ export async function onRequestPost({ request, env }) {
   try {
     if (!env.GEMINI_KEY) return json({ error: 'no-key' }, 503);
     const body = await request.json().catch(() => ({}));
+    if (body.mode === 'rewrite') {
+      const name = String(body.name || '').slice(0, 80).trim(), text = String(body.text || '').slice(0, 1500).trim();
+      if (!text) return json({ error: 'empty' }, 400);
+      const r = await callGemini(env, {
+        systemInstruction: { parts: [{ text: REWRITE }] },
+        contents: [{ role: 'user', parts: [{ text: 'اسم المكان: ' + name + '\nشرح المدير: ' + text }] }],
+        generationConfig: { temperature: 0.5, maxOutputTokens: 800, responseMimeType: 'application/json' }
+      });
+      if (!r) return json({ error: 'ai' }, 502);
+      const t = (((r.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
+      let o = {}; try { o = JSON.parse(t); } catch (e) { o = { answer: t }; }
+      return json({ answer: String(o.answer || '').slice(0, 900) });
+    }
     const q = String(body.q || '').slice(0, 400).trim();
+    const places = String(body.places || '').slice(0, 6000);
     const units = String(body.units || '').slice(0, 12000);
     if (!q) return json({ error: 'empty' }, 400);
     const j = await callGemini(env, {
         systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: 'user', parts: [{ text: 'الوحدات المتاحة دلوقتى:\n' + units + '\n\nسؤال العميل: ' + q }] }],
+        contents: [{ role: 'user', parts: [{ text: 'الوحدات المتاحة دلوقتى:\n' + units + (places ? '\n\nأماكن المشروع (رقم|الاسم|شرح المدير):\n' + places : '') + '\n\nسؤال العميل: ' + q }] }],
         generationConfig: { temperature: 0.4, maxOutputTokens: 600, responseMimeType: 'application/json' }
       });
     if (!j) return json({ error: 'ai' }, 502);
     const txt = (((j.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
     let out = {};
     try { out = JSON.parse(txt); } catch (e) { out = { answer: txt }; }
-    return json({ answer: String(out.answer || '').slice(0, 600), building: String(out.building || '').slice(0, 12) });
+    return json({ answer: String(out.answer || '').slice(0, 600), building: String(out.building || '').slice(0, 12), place: String(out.place || '').slice(0, 24) });
   } catch (e) {
     return json({ error: 'fail' }, 500);
   }
@@ -63,7 +87,7 @@ export async function onRequestPost({ request, env }) {
 /* GET /pearl?test=1 — فحص: المفتاح موجود؟ وجوجل بترد بإيه؟ (مابيطلّعش المفتاح نفسه) */
 export async function onRequestGet({ request, env }) {
   const u = new URL(request.url);
-  if (!u.searchParams.has('test')) return new Response('Mr. Pearl v1.2', { status: 200 });
+  if (!u.searchParams.has('test')) return new Response('Mr. Pearl v1.3', { status: 200 });
   const trace = [];
   const out = { hasKey: !!env.GEMINI_KEY, keyType: env.GEMINI_KEY ? (env.GEMINI_KEY.slice(0, 3) === 'AIz' ? 'AIza' : env.GEMINI_KEY.slice(0, 3)) : '', trace };
   if (env.GEMINI_KEY) {
