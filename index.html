@@ -5408,7 +5408,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.27';
+const APP_VER  = 'v62.28';
 const APP_BUILD= '2026-12-04';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -13762,6 +13762,7 @@ const AP_GUIDE={
   ['❓ سؤال واحد دلوقتى','الأسئلة الستة اتقفلوا مؤقتًا وفضل «🤔 إنت مين؟» بس، لأنه هو اللى اتصوّرله فيديو. كل سؤال هيرجع يظهر أول ما يوصل فيديو إجابته — سطر واحد فى الكود وخلاص، والباقى مكتوب ومستنى جنبه. كده محدش بيدوس على سؤال ويلاقى رد فاضى.'],
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
+  ['📍 أماكن مستر بيرل','من داشبورد الشوروم ← «📍 أماكن مستر بيرل»: «➕ مكان جديد» ← دوس على المكان على الموقع ← اكتب اسمه ← دوس 🎤 واشرحه بكلامك ← «✨ صيغها» فيعيد كتابته بالعامية بأسلوب موظف مبيعات (من غير ما يزوّد أى معلومة) ← راجع وعدّل ← «🔊 اسمعها» ← «💾 حفظ». لما عميل يسأل عن المكان (مثلاً «فين حمام الأطفال؟» أو «وريني حمامات السباحة») مستر بيرل يطير للمكان ويشاور عليه ويقول الصياغة. ✏️ للتعديل و🗑️ للمسح.'],
   ['🏙️ داشبورد الشوروم (للمدير)','تاب «🏙️ الشوروم» بيظهر للمدير بس: فوق حالة آخر نشر للوحدات وعددها وزرار «انشر دلوقتى» و«افتح الشوروم»، وتحت الشوروم نفسه فى وضع التظبيط — تختار العمارة والنموذج وتدوس على مكان الشقة على العمارة، فيتحفظ على السحابة على طول، وأى عميل يدوس «👁️ شوف الفيو» فى شاشة الوحدة يشوف المنظر من المكان الصح. اللى بيتحفظ إحداثيات بس، مفيهاش أى بيانات.'],
   ['🖥️ شاشة العرض (Showroom)','شاشة لمس لمكتب المبيعات على رابط /showroom/: الموقع كله 3D تلفّه وتقرّبه، دوسة على عمارة تفتح أدوارها والوحدات المتاحة بمساحتها وسعرها، ودوسة على وحدة تفتح البلان بتاعها. الأرقام بتتحدّث لوحدها من النظام بعد كل حفظ — والشاشة مابتشوفش غير الوحدات: لا عملاء ولا مدفوعات ولا سعر أى وحدة مباعة.'],
   ['🛟 تعديل أوفلاين مابقاش يضيع','كان فيه عطل خطير: رقم النسخة اللى الجهاز شغّال عليها بيبدأ من صفر كل مرة تفتح البرنامج، فأول ما النظام يلاقى أى نسخة على السحابة بيعتبرها أحدث وينزّلها فوق اللى على الجهاز. ولو كنت سجّلت حاجة والنت كان مقطوع، التعديل ده كان بيتمسح وقت الـrefresh من غير أى تحذير. من v62.22: كل حفظ بيترك علامة «لسه ماترفعش»، والعلامة مابتتشالش غير بعد رفع ناجح للسحابة، وبتظهر فى شارة أعلى الشاشة. ولما النت يرجع النظام بيرفع المعلّق لوحده — فى أول ثانية بعد الاتصال وكل دقيقة بعدها. ولو السحابة نزّلت نسخة أحدث والعلامة لسه موجودة، النظام بياخد <b>نسخة إنقاذ كاملة</b> من بيانات الجهاز قبل ما يدهسها، وبيطلّع شريط أحمر تحت فيه زرار «رجّع نسختى» وزرار تنزيلها ملف. ونسخ الإنقاذ (آخر عشرة) بتفضل متاحة فى الإعدادات تحت «مجلد حفظ النسخ». وفى v62.23 اتظبط الحارس عشان مايطلّعش إنذار كاذب: الحفظ اللى بيحصل أثناء الإقلاع أو أثناء التنزيل من السحابة مابقاش يترك علامة، والإنذار مابقاش يظهر غير لو محتوى النسختين مختلف فعلاً — بتتقارن بصمة عدد وقيم كل السجلات قبل أى تحذير.'],
@@ -14665,12 +14666,17 @@ function renderShowroomAdm(){
     +'<div id="srAdmInfo" class="gray-note">⏳ بيحمّل الحالة…</div>'
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="apSrAdmPublish()">🔄 انشر الوحدات دلوقتى</button>'
     +'<a class="btn" href="showroom/" target="_blank" rel="noopener">🖥️ افتح الشوروم</a></div></div>'
-    +'<p class="gray-note">لتظبيط الفيو: اختار العمارة والنموذج من اللوحة اللى على الشمال، وبعدين دوس على مكان الشقة على العمارة. كل تحديد بيتحفظ على السحابة على طول.</p>'
+    +'<p class="gray-note">من اللوحة اللى على الشمال: <b>🏠 أماكن الشقق</b> — اختار العمارة والنموذج ودوس على مكان الشقة. <b>📍 أماكن مستر بيرل</b> — علّم أى مكان (حمام سباحة، كافيه…) واشرحه بصوتك، ودوس «✨ صيغها» فمستر بيرل يصيغه بالعامية ويقوله للعميل لما يسأل. كله بيتحفظ على السحابة على طول.</p>'
     +'<iframe id="srAdmFrame" src="showroom/?setup=1" title="الشوروم — وضع التظبيط" style="width:100%;height:calc(100vh - 260px);min-height:520px;border:0;border-radius:14px;background:#0b1d2e"></iframe>';
   apSrAdmInfo();
   if(!AP_SR_MSG){ AP_SR_MSG=true;
     window.addEventListener('message',function(e){
-      if(e.origin!==location.origin||!e.data||e.data.type!=='ap-view') return;
+      if(e.origin!==location.origin||!e.data) return;
+      if(e.data.type==='ap-place'&&typeof window.apShowroomPlaceSet==='function'){
+        window.apShowroomPlaceSet(e.data.id,e.data.data).then(function(){ apSrAdmInfo(); if(window.toast) toast(e.data.data?'✔ اتحفظ «'+e.data.data.n+'»':'🗑️ اتمسح المكان','ok'); })
+          .catch(function(err){ if(window.toast) toast('تعذر الحفظ: '+(err&&err.message),'err'); });
+        return; }
+      if(e.data.type!=='ap-view') return;
       if(typeof window.apShowroomViewSet!=='function') return;
       window.apShowroomViewSet(e.data.key,e.data.pt).then(function(){ apSrAdmInfo(); if(window.toast) toast(e.data.pt?'✔ اتحفظ مكان '+e.data.key.replace('|',' نموذج '):'↺ رجع أوتوماتيك','ok'); })
         .catch(function(err){ if(window.toast) toast('تعذر الحفظ: '+(err&&err.message),'err'); });
@@ -14680,7 +14686,7 @@ async function apSrAdmInfo(){
   const el=$('#srAdmInfo'); if(!el) return;
   if(typeof window.apShowroomInfo!=='function'){ el.textContent='السحابة مش مهيأة على الجهاز ده'; return; }
   try{ const i=await window.apShowroomInfo(); const d=i.at?new Date(i.at):null;
-    el.innerHTML='آخر نشر: <b>'+(d&&!isNaN(d)?d.toLocaleString('ar-EG'):'—')+'</b> · الوحدات: <b>'+i.units+'</b> (المتاح <b>'+i.avail+'</b>) · نماذج متظبّط مكانها: <b>'+i.views+'</b>';
+    el.innerHTML='آخر نشر: <b>'+(d&&!isNaN(d)?d.toLocaleString('ar-EG'):'—')+'</b> · الوحدات: <b>'+i.units+'</b> (المتاح <b>'+i.avail+'</b>) · نماذج متظبّط مكانها: <b>'+i.views+'</b> · أماكن مستر بيرل: <b>'+(i.places||0)+'</b>';
   }catch(e){ el.textContent='تعذرت القراءة: '+(e&&e.message); }
 }
 async function apSrAdmPublish(){
@@ -21862,7 +21868,7 @@ function apSetAttUrl(key,url){
     if (!rtdb) throw new Error('السحابة مش مهيأة على الجهاز ده');
     const v = (await rtdb.ref('showroom').get()).val() || {};
     return { at: v.at || '', ver: v.ver || '', units: Array.isArray(v.units) ? v.units.length : 0,
-      avail: Array.isArray(v.units) ? v.units.filter(u => u && u.s === 'a').length : 0, views: v.views ? Object.keys(v.views).length : 0 };
+      avail: Array.isArray(v.units) ? v.units.filter(u => u && u.s === 'a').length : 0, views: v.views ? Object.keys(v.views).length : 0, places: v.places ? Object.keys(v.places).length : 0 };
   };
   window.apShowroomViewSet = async function (key, pt) {
     if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
@@ -21871,6 +21877,17 @@ function apSetAttUrl(key,url){
     if (pt == null) return ref.remove();
     if (!Array.isArray(pt) || pt.length !== 2 || !isFinite(pt[0]) || !isFinite(pt[1])) throw new Error('مكان غلط');
     return ref.set([Math.round(pt[0] * 100) / 100, Math.round(pt[1] * 100) / 100]);
+  };
+  /* v62.28 — أماكن مستر بيرل: اسم + مكان + شرح المدير + الصياغة اللى هيقولها */
+  window.apShowroomPlaceSet = async function (id, d) {
+    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!/^p[0-9a-z]{4,16}$/.test(String(id || ''))) throw new Error('رقم مكان غلط');
+    const ref = rtdb.ref('showroom/places/' + id);
+    if (d == null) return ref.remove();
+    const num = v => (isFinite(v) ? Math.round(Number(v) * 100) / 100 : NaN);
+    const o = { n: String(d.n || '').trim().slice(0, 60), t: String(d.t || '').trim().slice(0, 900), raw: String(d.raw || '').trim().slice(0, 1500), x: num(d.x), y: num(d.y || 0), z: num(d.z) };
+    if (!o.n || !o.t || !isFinite(o.x) || !isFinite(o.z) || !isFinite(o.y)) throw new Error('بيانات المكان ناقصة');
+    return ref.set(o);
   };
   window.apShowroomPublishNow = async function () { apShowSig = ''; await apPublishShowroom(); };
 
