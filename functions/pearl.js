@@ -1,5 +1,5 @@
 /* =====================================================================
-   مستر بيرل — المخ (Cloudflare Pages Function)  ·  v1.3
+   مستر بيرل — المخ (Cloudflare Pages Function)  ·  v1.4
    العنوان: /pearl  (POST)
    - مفتاح جيميناي محفوظ فى إعدادات كلاودفلير (GEMINI_KEY) — مش فى الصفحة،
      فمحدش يقدر ياخده من المتصفح.
@@ -17,6 +17,17 @@ const SYSTEM = `إنت "مستر بيرل"، مساعد المبيعات فى ش
 رجّع JSON بس بالشكل ده من غير أى كلام تانى:
 {"answer":"ردك هنا","building":"كود العمارة زى B07 أو MALL لو الرد عن عمارة واحدة، وإلا سيبه فاضى","place":"رقم المكان من «أماكن المشروع» لو الرد عن مكان واحد منها، وإلا سيبه فاضى"}
 - لو فيه «أماكن المشروع» مع السؤال: دى أماكن المدير شرحها بنفسه — اعتمد على كلامه عنها بس.`;
+
+/* v1.4: مستر بيرل جوه تطبيق العملاء — شات ذكى عن مميزات وخدمات المشروع */
+const CHAT = `إنت "مستر بيرل"، المساعد الذكى جوه تطبيق "Aqua Pearl City" (شركة Trust Group) فى الإسماعيلية، وبتكلم ملاك الوحدات والعملاء.
+- اتكلم بالمصرى، بلطف وذكاء وروح حلوة، وردّك قصير: من جملتين لتلاتة (لأنه بيتقال بالصوت)، من غير مقدمات ولا تكرار للسؤال.
+- معلومات المشروع العامة (من فيلم المشروع): أكبر وأرقى مركز إدارى ومجتمع سكنى متكامل فى الإسماعيلية على حوالى ٧٠ ألف متر، من تصميم Trust Group. فيه منطقة تجارية من ١٥٠ لـ ١٠٠٠ متر فيها براندات ومطاعم وكافيهات وجيم، ولاجون فى قلب المشروع بنافورات راقصة وممشى، ونادى اجتماعى على الأسطح فيه حمامات سباحة وسينما مفتوحة ومنطقة ألعاب أطفال ومطاعم بفيو بانوراما، وجيم مفتوح ومنطقة يوجا، وأكواريوم، ووحدات إدارية من ٥٥ متر وسكنية.
+- «معلومات من الإدارة» اللى جاية مع السؤال هى الأدق — اعتمد عليها الأول.
+- ماتخترعش أبدًا رقم أو ميعاد أو سعر أو خدمة مش مذكورة. الخدمات بتشتغل بعد بدء السكن وتفعيلها، فأى تفاصيل مش عندك (مواعيد، أسعار خدمات، استهلاكات) قول بلطف إن خدمة العملاء هتوضحها.
+- أسئلة حساب العميل الشخصى (أقساطه ومدفوعاته) بتتحسب فى التطبيق نفسه مش عندك هنا — قوله يسألنى مباشرة زى «قسطى الجاى إمتى؟» أو يبص على «ملفى».
+- ماتتكلمش أبدًا عن عملاء تانيين ولا حسابات الشركة. لو السؤال بعيد عن المشروع، رد عليه بلطف فى جملة ورجّع الكلام للمشروع.
+- إنت مستر بيرل، ماتقولش إنك ذكاء اصطناعى من شركة معينة.
+رجّع JSON بس: {"answer":"ردك هنا"}`;
 
 /* v1.3: صياغة شرح المدير للمكان بالعامية — من غير ما تزوّد أى معلومة */
 const REWRITE = `إنت كاتب محتوى مبيعات عقارى مصرى محترف.
@@ -66,6 +77,20 @@ export async function onRequestPost({ request, env }) {
       let o = {}; try { o = JSON.parse(t); } catch (e) { o = { answer: t }; }
       return json({ answer: String(o.answer || '').slice(0, 900) });
     }
+    if (body.mode === 'chat') {
+      const q = String(body.q || '').slice(0, 500).trim(); if (!q) return json({ error: 'empty' }, 400);
+      const kb = String(body.kb || '').slice(0, 8000);
+      const hist = Array.isArray(body.hist) ? body.hist.slice(-6).map(h => ({ role: h && h.r === 'a' ? 'model' : 'user', parts: [{ text: String((h && h.t) || '').slice(0, 400) }] })).filter(h => h.parts[0].text) : [];
+      const r = await callGemini(env, {
+        systemInstruction: { parts: [{ text: CHAT }] },
+        contents: hist.concat([{ role: 'user', parts: [{ text: (kb ? 'معلومات من الإدارة:\n' + kb + '\n\n' : '') + 'سؤال: ' + q }] }]),
+        generationConfig: { temperature: 0.6, maxOutputTokens: 700, responseMimeType: 'application/json' }
+      });
+      if (!r) return json({ error: 'ai' }, 502);
+      const t = (((r.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';
+      let o = {}; try { o = JSON.parse(t); } catch (e) { o = { answer: t }; }
+      return json({ answer: String(o.answer || '').slice(0, 900) });
+    }
     const q = String(body.q || '').slice(0, 400).trim();
     const places = String(body.places || '').slice(0, 6000);
     const units = String(body.units || '').slice(0, 12000);
@@ -87,7 +112,7 @@ export async function onRequestPost({ request, env }) {
 /* GET /pearl?test=1 — فحص: المفتاح موجود؟ وجوجل بترد بإيه؟ (مابيطلّعش المفتاح نفسه) */
 export async function onRequestGet({ request, env }) {
   const u = new URL(request.url);
-  if (!u.searchParams.has('test')) return new Response('Mr. Pearl v1.3', { status: 200 });
+  if (!u.searchParams.has('test')) return new Response('Mr. Pearl v1.4', { status: 200 });
   const trace = [];
   const out = { hasKey: !!env.GEMINI_KEY, keyType: env.GEMINI_KEY ? (env.GEMINI_KEY.slice(0, 3) === 'AIz' ? 'AIza' : env.GEMINI_KEY.slice(0, 3)) : '', trace };
   if (env.GEMINI_KEY) {
