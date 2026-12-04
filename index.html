@@ -949,6 +949,12 @@ tr.auBad input,tr.auBad select{border-color:#d64545!important}
 #uvPvModal{position:fixed;inset:0;z-index:1200;background:rgba(9,26,43,.72);
   display:none;overflow:auto;-webkit-overflow-scrolling:touch}
 #uvPvModal.open{display:block}
+/* v62.31 — QR بعرض الوحدة */
+#uvQrBack{position:fixed;inset:0;z-index:1300;background:rgba(9,26,43,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+#uvQrBack .bx{background:#fff;border-radius:16px;padding:18px;width:min(380px,100%);text-align:center;position:relative;box-shadow:0 14px 40px rgba(0,0,0,.35)}
+#uvQrBack .bx svg{width:100%;height:auto;max-width:300px}
+#uvQrBack .x{position:absolute;top:8px;left:8px}
+#uvQrBack .sum{font-weight:700;color:var(--navy2);margin:6px 0 10px;font-size:13.5px}
 body.pvOn #mpFab{display:none!important}           /* v62.01 */
 .pvBar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;
   padding:9px 12px;background:#0d2b45;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25)}
@@ -2644,6 +2650,7 @@ if (!AP_NOSW && 'serviceWorker' in navigator && location.protocol.startsWith('ht
     <b>📷 معاينة — صفحتان A4</b>
     <span class="pvNum" id="pvInfo"></span>
     <button class="btn sm green" onclick="uvPvShare()">📤 مشاركة صور</button>
+    <button class="btn sm aqua" onclick="uvPvQR()" title="رمز QR يفتح للعميل عرض الوحدة على موبايله">📱 QR</button>
     <button class="btn sm ghost" onclick="uvPvZoom(1)">＋</button>
     <button class="btn sm ghost" onclick="uvPvZoom(-1)">－</button>
     <button class="btn sm red" onclick="uvPvClose()">✕ إغلاق</button>
@@ -5424,7 +5431,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.30';
+const APP_VER  = 'v62.31';
 const APP_BUILD= '2026-12-05';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -5956,7 +5963,35 @@ try{ window.addEventListener('load',function(){ setTimeout(function(){ try{ apPd
    المحتوى بيتصغّر أوتوماتيك عشان يدخل جوّه الورقة من غير قص.
    ===================================================================== */
 let UV_PV_Z=0;
-function uvPvClose(){ const m=document.getElementById('uvPvModal'); if(m) m.classList.remove('open');
+/* v62.31 — QR بعرض الوحدة: نفس صفحة الـQR اللى فى الشوروم (showroom/offer.html).
+   اللينك شايل اختيارات العرض بس (الوحدة، الباقة، كاش/تقسيط، المقدم) — والصفحة
+   بتقرا الوحدات المنشورة للشوروم، فمفيهاش أى بيانات عملاء ولا حسابات. */
+function uvOfferUrl(u){
+  const q=new URLSearchParams(); q.set('u',String(u.building||'')+'-'+String(u.unitNo==null?'':u.unitNo));
+  if(uvIsFull(u)) q.set('k',uvFinMode==='pkg'?uvFinPkg:'super');
+  q.set('m',uvMode==='inst'?'i':'c');
+  if(uvMode==='inst'){ const tot=uvTotal(u); const d=(uvDown==null?Math.round(tot*0.5):Math.min(Math.round(uvDown),tot)); q.set('d',String(d)); }
+  return new URL('showroom/offer.html?'+q.toString(), location.href).href;
+}
+function uvPvQR(){
+  const u=uvUnitId?unitById(uvUnitId):null; if(!u) return;
+  if(u.status!=='available'||!u.price){ toast('الـQR للوحدات المتاحة بس — العرض بيتقرا من الوحدات المنشورة للشوروم','err'); return; }
+  if(!window.APQR){ toast('مولّد الـQR مش متاح','err'); return; }
+  const url=uvOfferUrl(u); let svg=''; try{ svg=APQR.svg(url,300,4); }catch(e){ toast('تعذّر إنشاء الـQR','err'); return; }
+  const old=document.getElementById('uvQrBack'); if(old) old.remove();
+  const bk=document.createElement('div'); bk.id='uvQrBack'; bk.className='no-print';
+  const p=uvPkg();
+  const sum=planCode(u)+' · '+(uvIsFull(u)?(p?p.ar:'نسبة إشراف 15%')+' · ':'')+(uvMode==='inst'?('تقسيط · مقدم '+fmtN(uvDown==null?Math.round(uvTotal(u)*0.5):uvDown)):'كاش '+fmtN(uvTotal(u)));
+  bk.innerHTML='<div class="bx"><button class="btn sm red x" type="button">✕</button><b style="font-size:17px;color:var(--navy)">📱 عرض الوحدة للعميل</b>'
+    +'<div class="gray-note" style="margin:4px 0 8px">العميل يمسحه بموبايله يفتحله العرض بالتفاصيل والمخطط، ويقدر يحفظه صور أو يطبعه</div>'
+    +'<div style="line-height:0">'+svg+'</div><div class="sum">'+esc(sum)+'</div>'
+    +'<button class="btn sm ghost" type="button" data-c="1">📋 نسخ اللينك</button></div>';
+  bk.addEventListener('click',e=>{ if(e.target===bk) bk.remove(); });
+  bk.querySelector('.x').onclick=()=>bk.remove();
+  bk.querySelector('[data-c]').onclick=async()=>{ try{ await navigator.clipboard.writeText(url); toast('✅ اتنسخ اللينك'); }catch(e){ prompt('انسخ اللينك:',url); } };
+  document.body.appendChild(bk);
+}
+function uvPvClose(){ const qb=document.getElementById('uvQrBack'); if(qb) qb.remove(); const m=document.getElementById('uvPvModal'); if(m) m.classList.remove('open');
   try{ document.body.classList.remove('pvOn'); }catch(e){} }
 function uvPvZoom(d){ UV_PV_Z=Math.max(-3,Math.min(3,UV_PV_Z+d)); uvPvFit(); }
 function uvPvFit(){
@@ -13735,6 +13770,7 @@ const AP_GUIDE={
   ['🏠 لوحة التحكم','أرقام المشروع كاملة. كل كارت بيفتح الشاشة اللى وراه.'],
   ['🟢 تعديل الوحدات المتاحة','لو الحفظ اتوقف، بيظهر صندوق جوّه الشاشة بكل الأخطاء، وجنب كل خطأ زرار «↪️ روح للصف» بينزّلك على الصف الغلطان ويلوّنه بالأحمر — حتى لو كان مخفى بفلتر، الفلتر بيتشال لوحده. قبل كده كانت القايمة بتروح لمعاينة الطباعة ولو اتقفلت ما كنتش تعرف الخطأ إيه.'],
   ['🏢 عرض وحدة — صف نظام التشطيب','الصف بقى أربع كروت: الباقة المختارة · سعر متر التشطيب · «سعر متر الوحدة» · قيمة التشطيب. «سعر متر الوحدة» بيتاخد من حقل سعر المتر اللى بتدخله فى «تعديل الوحدات المتاحة»، ولو فاضى بيتحسب لوحده (سعر الوحدة ÷ المساحة). وعشان الأربعة يدخلوا فى سطر واحد: «ج.م» اتشالت من كروت الصف ده، ومعادلة قيمة التشطيب بقت سطر صغير فوق الرقم «150 × 11,000» من غير «م²» ولا علامة «=». ومحتوى كل كارت متوسّط جوّه نفسه والأربعة بنفس الارتفاع. ده ظاهر فى الشاشة والطباعة والـPDF والمعاينة — نفس الشكل فى الأربعة.'],
+  ['📱 QR بعرض الوحدة','فى «📷 معاينة» جنب «📤 مشاركة صور» فيه زرار «📱 QR». بيطلّع رمز QR العميل يمسحه بموبايله فيفتحله عرض الوحدة صفحتين: بيانات الوحدة ونظام التشطيب والدفع (بالباقة وطريقة الدفع والمقدم اللى انت مختارهم)، وبعدها المخطط — ويقدر يحفظه صور أو يطبعه. وفيه «📋 نسخ اللينك» لو حابب تبعته على الواتساب. الـQR للوحدات المتاحة بس، والصفحة بتقرا الوحدات المنشورة للشوروم فمفيهاش أى بيانات عملاء ولا حسابات. ونفس الـQR بيطلع من الشوروم: مستر بيرل بعد ما يستقر نظام الدفع بيسأل «النظام ده مناسب؟» ولو قلت مناسب يسأل «تحب أعملك QR؟».'],
   ['📷 معاينة العرض','جنب «🧮 حاسبة الأقساط». بتوريك العرض على ورقتين A4 مجهّزين للتصوير: الأولى بيانات الوحدة والتشطيب وجدول السداد، والتانية المخطط. تخطيط المعاينة مضغوط مخصوص عشان المحتوى يكبر ويملا الورقة: كل كارت فى سطر واحد، جدول مواصفات التشطيب بعمودين («البند» ضيّق على قد النص، و«المواصفة / الموديل» فى خانة واحدة سطر واحد بارتفاع متساوى لكل الصفوف)، وسطر واحد فيه طريقة الدفع (كاش/تقسيط) والمقدم جنبه، وخطط السداد الأربعة فى جدول واحد (البند × سنة/سنتين/٣/٤) بأعمدة أضيق وصفوف أعلى عشان الأرقام تكبر — وكلمة «جنيه» اتشالت من خانات الجدول فالأرقام بقت مجرّدة وأوضح. ده شكل المعاينة بس — الشاشة اللى بتشتغل عليها وملف الـPDF و«إرسال واتساب» زى ما هم بالظبط. وفوق فيه «📤 مشاركة صور» بيبعت الورقتين كصور بأعلى دقة، و＋/－ للتكبير قبل التصوير.'],
   ['📡 صفحة الإصلاح — reset.html','لو جهاز أى حد وقف عن فتح النظام أو ظهرت صفحة خطأ، يفتح aqua-pearl-erp.pages.dev/reset.html ويدوس «ابدأ الإصلاح»: بتلغى مدير التخزين وتمسح نسخ الملفات المحفوظة بس، من غير ما تلمس أى بيانات ولا المرفقات ولا تسجيل الدخول، وبعدين بتفتح النظام لوحدها. ومن v61.55 ملف النظام بقى محفوظ فى مخزن ثابت مستقل عن رقم النسخة، فما بقاش فيه لحظة بين نسخة وجديدة يكون الجهاز فيها من غير نسخة محفوظة.'],
   ['⚡ التحميل المباشر لجهاز معيّن','لو جهاز بيفتح النظام بعد كل نشر على طول (جهازك إنت مثلًا)، تقدر تطفّى التخزين المحلى عليه وحده: افتح aqua-pearl-erp.pages.dev/index.html?nosw=1 مرة واحدة. الجهاز ده هيحمّل النظام من الإنترنت مباشرة كل مرة، فمستحيل يشوف نسخة قديمة ولا صفحة خطأ. الثمن إنه بيستنى ثانية أو اتنين فى التحميل ومابيشتغلش من غير نت. للرجوع: نفس الرابط بـ nosw=0. المفتاح على الجهاز ده وحده — باقى الناس مايتأثروش، وبياناتك مابتتلمسش.'],
@@ -22062,7 +22098,7 @@ function apSetAttUrl(key,url){
         const st = u.status === 'available' ? 'a' : (u.status === 'reserved' ? 'r' : 's');
         const r = { b: u.building || '', n: String(u.unitNo == null ? '' : u.unitNo), f: (u.floor == null ? null : u.floor),
           m: (u.model == null ? null : u.model), a: (u.area == null ? null : u.area), v: (/^[A-Za-z .]{1,20}$/.test(u.view || '') ? u.view : ''), fin: u.finishing || '', s: st };   /* الإطلالة كود إنجليزى بس — أى كلام تانى ممكن يكون اسم اتكتب بالغلط */
-        if (st === 'a' && u.price) r.p = u.price;
+        if (st === 'a' && u.price) { r.p = u.price; if (Number(u.ppm) > 0) r.pm = Math.round(Number(u.ppm)); }   /* v62.31: سعر المتر المسجَّل — عشان عرض الـQR يطابق النظام */
         return r;
       });
       const js = JSON.stringify(rows);
