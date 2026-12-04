@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.13';
+const V='?v=1.14';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -74,8 +74,9 @@ const bar=document.createElement('div'); bar.id='pBar';
 bar.innerHTML='<button id="pMic" aria-label="اتكلم مع مستر بيرل"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>'+
   '<div id="pType"><input placeholder="اكتب سؤالك…" /><button>اسأل</button></div>';
 document.body.appendChild(bar);
-const CHIPS=['عايز شقة على اللاجون','أرخص شقة متاحة','شقة ١٥٠ متر','إيه المتاح فى B07','إنت مين؟'];
-CHIPS.forEach((t,i)=>{ const b=document.createElement('button'); b.className='pChip'+(i>2?' pcx':''); b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(t); }; bar.appendChild(b); });
+/* v1.25: أيقونتين بس — شرح المشروع و«إنت مين؟» */
+const CHIPS=[['🎬 اشرحلى المشروع','اشرحلى المشروع'],['إنت مين؟','إنت مين؟']];
+CHIPS.forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
 document.documentElement.style.setProperty('--legendL','calc(var(--pw, 300px) * 0 + 16px)');
 const legend=document.getElementById('legend'); if(legend) legend.style.display='none';
 
@@ -183,7 +184,7 @@ function say(text,{pose:p,sub,spoken}={}){
   if(p) setPose(p,Math.max(2600,text.length*70));
   const words=(spoken||text);
   const dur=Math.max(1800,words.length*75);
-  const id=++sayId; stopAll();
+  const id=++sayId; stopAll(); stopTour();
   if(convOn&&listening){ try{rec.abort();}catch(e){} }   // مايسمعش نفسه
   if(window.PEARL_TTS_URL){
     speakAI(words,id).then(()=>{ if(id===sayId) hideBubLater(6000); }).catch(e=>{ console.warn('pearl voice → device',e&&e.message); if(id===sayId) speakDevice(words,dur); });
@@ -191,6 +192,84 @@ function say(text,{pose:p,sub,spoken}={}){
   }
   speakDevice(words,dur);
 }
+
+/* ---------------- v1.25: جولة «اشرحلى المشروع» ----------------
+   الكلام مأخوذ من الكلام المكتوب على فيديو المشروع بس، بالعامية. الصور من نفس الفيديو من غير الترجمة.
+   الصوت بيتجهّز مرة واحدة ويتحفظ على الجهاز (Cache Storage) فبعد كده بيشتغل على طول كأنه متسجل. */
+const TOUR=[
+  {t:'أهلاً بيك فى أكوا بيرل سيتى! تعالى أفرّجك على المشروع.',cam:'home',img:['aerial'],pose:'wave'},
+  {t:'أكوا بيرل هو أكبر وأرقى مركز إدارى ومجتمع سكنى متكامل فى الإسماعيلية، مكان بيجمع الطبيعة والراحة والشغل فى حتة واحدة.',cam:'home2',img:['aerial']},
+  {t:'المشروع على مساحة سبعين ألف متر مربع، ومن تصميم ترست جروب، الشركة المتخصصة فى تطوير وتصميم المجتمعات العمرانية.',cam:'home2',img:['map'],pose:'open'},
+  {t:'وبيقدّملك تجربة حياة متكاملة بتصميمات عصرية وشيك، بتجمع بين المساحات الخضرا والبحيرات الصناعية وخدمات كتير متنوعة.',cam:'streets',img:['streets']},
+  {t:'المشروع متقسّم لكذا منطقة. أولها المنطقة التجارية، بمساحات متنوعة من مية وخمسين متر لحد ألف متر.',cam:'mall',img:['commercial'],pose:'pointR'},
+  {t:'وفيها أشهر البراندات والمطاعم والكافيهات والجيم.',cam:'mall',img:['mall_fountain','cafe_roof']},
+  {t:'وفى قلب المشروع وعلى واجهته، منطقة اللاجون الساحرة، بنافورات راقصة منوّرة، وحواليها ممشى شيك.',cam:'lagoon',img:['lagoon'],pose:'pointR'},
+  {t:'والوحدات الإدارية والسكنية والتجارية كلها بتطل عليها، فتاخد فيو تحفة، وجو كله هدوء وجمال.',cam:'lake',img:['lake_aerial','swans']},
+  {t:'وفوق المشروع فيه نادى اجتماعى عصرى وحصرى، بيديك تجربة ترفيه متكاملة ملهاش زى.',cam:'roofpool',img:['roof_pool'],pose:'open'},
+  {t:'هتلاقى سينما مفتوحة تحت السما، ومنطقة ألعاب آمنة للأطفال، ومطاعم شيك بفيو بانوراما على الأسطح.',cam:'roof',img:['cinema','kids','roof_dining']},
+  {t:'وكمان جيم مفتوح مجهز بالكامل، ومنطقة يوجا تسترخى فيها فى الهوا الطلق.',cam:'aquarium',img:['aquarium']},
+  {t:'اكتشف روعة التفاصيل، واختار مستقبلك. نحو حياة أفضل، حياة النخبة، فى أكوا بيرل سيتى!',cam:'home',img:['finale'],pose:'thumbs'},
+  {t:'ولو حابب تعرف الشقق المتاحة، اسألنى أو دوس على أى عمارة.',cam:null,img:null,pose:'open'}
+];
+const TOUR_CAM={ // [هدف x,y,z, بُعد, ارتفاع°, اتجاه°]
+  home2:[-30,0,10,260,38,200], streets:[-77,4,-50,55,14,250], mall:[-115,6,107,95,30,215],
+  lagoon:[-30,0,70,110,30,140], lake:[-94,0,1,70,40,200], roofpool:[-61,12,29,70,38,170],
+  roof:[-99,12,-50,70,45,210], aquarium:[-35,-2,12,60,30,200] };
+const TOUR_IMG='tour/';
+const insEl=document.createElement('div'); insEl.id='pIns'; insEl.innerHTML='<img alt=""><img alt="">'; document.body.appendChild(insEl);
+const insImgs=insEl.querySelectorAll('img'); let insFlip=0, insT=null;
+(function(){ const st=document.createElement('style'); st.textContent=
+  '#pIns{position:fixed;top:86px;right:22px;width:min(46vw,860px);aspect-ratio:16/9;border-radius:20px;overflow:hidden;z-index:6;opacity:0;transform:translateY(-10px) scale(.98);transition:opacity .6s,transform .6s;box-shadow:0 22px 60px rgba(0,0,0,.45);border:3px solid rgba(255,255,255,.85);pointer-events:none;background:#0b1d2e}'+
+  '#pIns.on{opacity:1;transform:none}'+
+  '#pIns img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s}'+
+  '#pIns img.on{opacity:1;animation:pKB 9s ease-out forwards}'+
+  '@keyframes pKB{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1.5%)}}'+
+  '@media (max-width:760px){#pIns{top:70px;right:10px;left:10px;width:auto}}';
+  document.head.appendChild(st); })();
+function insShow(name){ if(!name){ insEl.classList.remove('on'); return; } const a=insImgs[insFlip], b=insImgs[1-insFlip]; b.classList.remove('on'); a.src=TOUR_IMG+name+'.jpg'+V; a.onload=()=>{ a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); insEl.classList.add('on'); }; insFlip=1-insFlip; }
+function insCycle(list,dur){ clearInterval(insT); if(!list||!list.length){ insShow(null); return; } let i=0; insShow(list[0]); if(list.length>1){ const per=Math.max(2500,dur/list.length); insT=setInterval(()=>{ i++; if(i<list.length) insShow(list[i]); else clearInterval(insT); },per); } }
+function tourCam(k){
+  if(!k||!SR) return;
+  if(k==='home'){ try{ SR.frameAll&&SR.frameAll(SR.BLD); }catch(e){} return; }
+  const c=TOUR_CAM[k]; if(!c) return; const V3=SR.camera.position.constructor;
+  const [x,y,z,d,el,az]=c, e=el*Math.PI/180, a=az*Math.PI/180;
+  SR.flyTo(new V3(x+d*Math.cos(e)*Math.sin(a), y+d*Math.sin(e), z+d*Math.cos(e)*Math.cos(a)), new V3(x,y,z), 2600);
+}
+const TOUR_CACHE='pearl-tour-v1';
+function tourKey(t){ let h=0; for(let i=0;i<t.length;i++) h=(h*31+t.charCodeAt(i))|0; return location.origin+'/__pearl_tour/'+(h>>>0).toString(36); }
+async function tourAudio(t,fetchIfMissing){
+  try{ if(window.caches){ const c=await caches.open(TOUR_CACHE); const r=await c.match(tourKey(t)); if(r) return URL.createObjectURL(await r.blob());
+      if(!fetchIfMissing) return null;
+      const res=await fetch(window.PEARL_TTS_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:t})});
+      if(!res.ok) throw new Error('tts '+res.status); const blob=await res.blob(); if(!blob.size) throw new Error('empty');
+      await c.put(tourKey(t),new Response(blob,{headers:{'content-type':blob.type||'audio/wav'}})); return URL.createObjectURL(blob); } }catch(e){ if(!fetchIfMissing) return null; }
+  return fetchIfMissing?fetchTTS(t,40000):null;
+}
+async function preloadTour(){ if(!window.PEARL_TTS_URL) return; for(const s of TOUR){ try{ const u=await tourAudio(s.t,true); if(u) URL.revokeObjectURL(u); }catch(e){ return; } } }
+setTimeout(preloadTour,20000);
+let touring=false;
+function stopTour(){ if(!touring) return; touring=false; clearInterval(insT); insShow(null); }
+async function startTour(){
+  const id=++sayId; stopAll(); touring=true;
+  if(convOn&&listening){ try{rec.abort();}catch(e){} }
+  SR.closePanel&&SR.closePanel(); SR.setAvailOnly&&SR.setAvailOnly(false);
+  for(let i=0;i<TOUR.length;i++){
+    if(id!==sayId||!touring) break;
+    const st=TOUR[i]; SR.poke&&SR.poke();
+    show(st.t); const dur=Math.max(2600,st.t.length*80);
+    try{ setPose(st.pose||'idle',st.pose?3500:0); tourCam(st.cam); insCycle(st.img,dur); }catch(e){ console.warn('tour step',e); }
+    busyN++; let url=null; try{ url=await tourAudio(st.t,true); }catch(e){ url=null; } finally{ busyN--; }
+    if(id!==sayId||!touring) break;
+    if(url){ try{ await playAudio(url,id); }catch(e){ await new Promise(r=>setTimeout(r,dur)); } URL.revokeObjectURL(url); }
+    else { speakDevice(st.t,dur); await new Promise(r=>setTimeout(r,dur)); }
+    if(id!==sayId||!touring) break;
+    await new Promise(r=>setTimeout(r,450));
+  }
+  const done=(id===sayId&&touring); touring=false; clearInterval(insT); insShow(null);
+  if(done) hideBubLater(7000);
+}
+/* أى لمسة على الموقع أو سؤال جديد بيوقف الجولة */
+setTimeout(()=>{ try{ SR&&SR.renderer&&SR.renderer.domElement.addEventListener('pointerdown',()=>{ if(touring){ sayId++; stopAll(); stopTour(); } }); }catch(e){} },1500);
 
 /* ---------------- الفهم ---------------- */
 function norm(s){
@@ -232,6 +311,7 @@ function parse(q){
   // نوايا عامة
   if(/^\s*(اهلا|السلام|هاي|هلو|صباح|مساء)/.test(t)) r.greet=1;
   if(/انت مين|مين انت|اسمك|بتعمل ايه/.test(t)) r.who=1;
+  if(/(اشرح|شرح|عرفني|احكيلي|احكي لي|فرجني|وريني|جوله|جولة)/.test(t)&&/(مشروع|كمبوند|اكوا|المكان|المدينه|بالكامل|كله)/.test(t)) r.tour=1;
   if(/شكرا|متشكر|تسلم|ميرسي/.test(t)) r.thanks=1;
   if(/كام شقه|كام وحده|عدد|كام متاح/.test(t)) r.count=1;
   if(/شقه|شقق|وحده|وحدات|متاح|عايز|محتاج|ابغي|اشوف|وريني|فين|سعر|بكام/.test(t)) r.want=1;
@@ -249,6 +329,7 @@ function viewMatch(v,k){ v=String(v||'').toUpperCase().replace(/\s/g,'');
 function bldOf(code){ return SR.BLD.find(b=>b.units.indexOf(code)>=0); }
 function answer(q){
   const r=parse(q); const U=SR.UNITS();
+  if(r.tour){ return startTour(); }
   if(r.thanks){ return say('العفو! أنا هنا لو احتجت أى حاجة تانية.',{pose:'thumbs'}); }
   if(r.who&&!r.want){ return say('أنا مستر بيرل، مساعدك فى أكوا بيرل سيتى. اسألنى عن الشقق المتاحة، والمساحات، والأسعار، والإطلالة، وأنا أوريك مكانها على الماكيت.',{pose:'open'}); }
   if(r.greet&&!r.want&&r.bld==null&&!r.view){ return say('أهلاً بيك فى أكوا بيرل سيتى! تحب تشوف شقق على اللاجون، ولا بمساحة معينة؟',{pose:'wave'}); }
@@ -382,14 +463,18 @@ function startListen(){
 }
 function listenOnce(){
   if(!convOn||listening) return;
-  rec=new Rec(); rec.lang='ar-EG'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=false;
-  let finalTxt='', fatal=false;
-  rec.onstart=()=>{ listening=true; mic.classList.add('rec'); if(!pearlBusy()){ setPose('idle'); show('سامعك… اتكلم'); } };
-  rec.onresult=e=>{ let t=''; for(let i=e.resultIndex;i<e.results.length;i++){ t+=e.results[i][0].transcript; if(e.results[i].isFinal) finalTxt=t; } show('«'+t+'»'); };
+  /* v1.25: كان بيقفل فى نص الكلام عند أول سكتة صغيرة — دلوقتى بيسمع على طول (continuous)
+     وبيعتبر السؤال خلص لما تسكت ثانيتين تقريبًا */
+  rec=new Rec(); rec.lang='ar-EG'; rec.interimResults=true; rec.maxAlternatives=1; rec.continuous=true;
+  let finalTxt='', fatal=false, silT=null, started=0; const SIL=1900;
+  const armSil=()=>{ clearTimeout(silT); silT=setTimeout(()=>{ try{ rec.stop(); }catch(e){} },SIL); };
+  rec.onstart=()=>{ listening=true; mic.classList.add('rec'); clearTimeout(silT); silT=setTimeout(()=>{ try{ rec.stop(); }catch(e){} },9000); if(!pearlBusy()){ setPose('idle'); show('سامعك… اتكلم'); } };
+  rec.onresult=e=>{ let fin='', interim=''; for(let i=0;i<e.results.length;i++){ const tr=e.results[i][0].transcript; if(e.results[i].isFinal) fin+=tr+' '; else interim+=tr; }
+    finalTxt=(fin+interim).trim(); show('«'+finalTxt+'»'); armSil(); };
   rec.onerror=e=>{
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){ fatal=true; convStop(); typeBox.style.display='flex'; show('محتاج إذن الميكروفون','أو اكتب سؤالك تحت'); }
     else if(e.error==='network'){ fatal=true; convStop(); typeBox.style.display='flex'; show('التعرّف على الصوت محتاج إنترنت','اكتب سؤالك تحت'); } };
-  rec.onend=()=>{ listening=false; mic.classList.remove('rec'); if(fatal||!convOn) return;
+  rec.onend=()=>{ clearTimeout(silT); listening=false; mic.classList.remove('rec'); if(fatal||!convOn) return;
     if(finalTxt){ lastHeard=Date.now(); ask(finalTxt); }
     else if(bub.textContent==='سامعك… اتكلم'){ bub.classList.remove('on'); }
     convResume(); };
