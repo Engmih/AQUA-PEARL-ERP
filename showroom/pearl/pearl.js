@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.15';
+const V='?v=1.16';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -245,7 +245,7 @@ async function tourAudio(t,fetchIfMissing){
       await c.put(tourKey(t),new Response(blob,{headers:{'content-type':blob.type||'audio/wav'}})); return URL.createObjectURL(blob); } }catch(e){ if(!fetchIfMissing) return null; }
   return fetchIfMissing?fetchTTS(t,40000):null;
 }
-async function preloadTour(){ if(!window.PEARL_TTS_URL) return; for(const s of TOUR){ try{ const u=await tourAudio(s.t,true); if(u) URL.revokeObjectURL(u); }catch(e){ return; } } }
+async function preloadTour(){ if(!window.PEARL_TTS_URL) return; const L=TOUR.map(s=>s.t).concat(['وكمان عندنا أماكن مميزة تانية، تعالى أوريك.','تعالى أفرّجك على أهم معالم أكوا بيرل سيتى.'],allPlaces().map(p=>p.t)); for(const t of L){ try{ const u=await tourAudio(t,true); if(u) URL.revokeObjectURL(u); }catch(e){ return; } } }
 setTimeout(preloadTour,20000);
 let touring=false;
 function stopTour(){ if(!touring) return; touring=false; clearInterval(insT); insShow(null); }
@@ -253,11 +253,18 @@ async function startTour(){
   const id=++sayId; stopAll(); touring=true;
   if(convOn&&listening){ try{rec.abort();}catch(e){} }
   SR.closePanel&&SR.closePanel(); SR.setAvailOnly&&SR.setAvailOnly(false);
-  for(let i=0;i<TOUR.length;i++){
+  /* v1.27: الجولة بتكمّل بالأماكن اللى المدير علّمها، قبل جملة الختام */
+  const PL=allPlaces(), STEPS=TOUR.slice(0,-1);
+  if(PL.length){ STEPS.push({t:'وكمان عندنا أماكن مميزة تانية، تعالى أوريك.',cam:'home2',img:null,pose:'open'}); PL.forEach(p=>STEPS.push({t:p.t,place:p})); }
+  STEPS.push(TOUR[TOUR.length-1]);
+  for(let i=0;i<STEPS.length;i++){
     if(id!==sayId||!touring) break;
-    const st=TOUR[i]; SR.poke&&SR.poke();
+    const st=STEPS[i]; SR.poke&&SR.poke();
     show(st.t); const dur=Math.max(2600,st.t.length*80);
-    try{ setPose(st.pose||'idle',st.pose?3500:0); tourCam(st.cam); insCycle(st.img,dur); }catch(e){ console.warn('tour step',e); }
+    try{
+      if(st.place){ insCycle(null); placeCam(st.place); const pp=st.place; setTimeout(()=>{ if(id!==sayId) return; try{ const sp=SR.screenOf({cx:pp.x,cz:pp.z,top:pp.y||0}), px=root.getBoundingClientRect(); setPose(sp.x>=px.left+px.width/2?'pointR':'pointL',5200); }catch(e){} },2300); }
+      else { setPose(st.pose||'idle',st.pose?3500:0); tourCam(st.cam); insCycle(st.img,dur); }
+    }catch(e){ console.warn('tour step',e); }
     busyN++; let url=null; try{ url=await tourAudio(st.t,true); }catch(e){ url=null; } finally{ busyN--; }
     if(id!==sayId||!touring) break;
     if(url){ try{ await playAudio(url,id); }catch(e){ await new Promise(r=>setTimeout(r,dur)); } URL.revokeObjectURL(url); }
@@ -284,12 +291,14 @@ function matchPlaces(q){
 }
 function placeCam(p){ const V3=SR.camera.position.constructor; const t=new V3(p.x,p.y||0,p.z); const dir=SR.camera.position.clone().sub(SR.controls.target); dir.y=0; if(dir.lengthSq()<1) dir.set(1,0,1); dir.normalize();
   SR.flyTo(t.clone().addScaledVector(dir,52).setY((p.y||0)+32),t,2200); }
-async function visitPlaces(list){
+function allPlaces(){ return ((SR&&SR.PLACES)?SR.PLACES():[]).slice().sort((a,c)=>String(a.id).localeCompare(String(c.id))); }
+async function visitPlaces(list,landmarks){
   const id=++sayId; stopAll(); stopTour(); touring=true;
   if(convOn&&listening){ try{rec.abort();}catch(e){} }
   SR.closePanel&&SR.closePanel();
   const steps=[];
-  if(list.length>1) steps.push({t:'عندنا '+(list.length===2?'مكانين':nArabic(list.length)+' أماكن')+': '+list.map(p=>p.n).join('، و')+'. تعالى أوريك.',p:null});
+  if(landmarks) steps.push({t:'تعالى أفرّجك على أهم معالم أكوا بيرل سيتى.',p:null});
+  else if(list.length>1) steps.push({t:'عندنا '+(list.length===2?'مكانين':nArabic(list.length)+' أماكن')+': '+list.map(p=>p.n).join('، و')+'. تعالى أوريك.',p:null});
   list.forEach(p=>steps.push({t:p.t,p}));
   for(const st of steps){
     if(id!==sayId||!touring) break;
@@ -348,6 +357,8 @@ function parse(q){
   if(/^\s*(اهلا|السلام|هاي|هلو|صباح|مساء)/.test(t)) r.greet=1;
   if(/انت مين|مين انت|اسمك|بتعمل ايه/.test(t)) r.who=1;
   if(/(اشرح|شرح|عرفني|احكيلي|احكي لي|فرجني|وريني|جوله|جولة)/.test(t)&&/(مشروع|كمبوند|اكوا|المكان|المدينه|بالكامل|كله)/.test(t)) r.tour=1;
+  /* v1.27: «عرّفنى أهم معالم المشروع» / «ورينى الأماكن» → أماكن المدير بس */
+  if(/معالم|الاماكن|اماكن المشروع|كل الاماكن|اهم الاماكن|اماكن مميزه/.test(t)){ r.landmarks=1; r.tour=0; }
   if(/شكرا|متشكر|تسلم|ميرسي/.test(t)) r.thanks=1;
   if(/كام شقه|كام وحده|عدد|كام متاح/.test(t)) r.count=1;
   if(/شقه|شقق|وحده|وحدات|متاح|عايز|محتاج|ابغي|اشوف|وريني|فين|سعر|بكام/.test(t)) r.want=1;
@@ -365,6 +376,7 @@ function viewMatch(v,k){ v=String(v||'').toUpperCase().replace(/\s/g,'');
 function bldOf(code){ return SR.BLD.find(b=>b.units.indexOf(code)>=0); }
 function answer(q){
   const r=parse(q); const U=SR.UNITS();
+  if(r.landmarks){ const P=allPlaces(); if(P.length) return visitPlaces(P,true); return startTour(); }
   if(r.tour){ return startTour(); }
   if(!/شق[هة]|شقق|وحد[هة]|وحدات|متاح|سعر|اسعار|مساح|متر|دور|تقسيط|كاش/.test(norm(q))){ const pl=matchPlaces(q); if(pl.length) return visitPlaces(pl); }
   if(r.thanks){ return say('العفو! أنا هنا لو احتجت أى حاجة تانية.',{pose:'thumbs'}); }
