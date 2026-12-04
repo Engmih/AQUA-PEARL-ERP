@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.16';
+const V='?v=1.18';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -44,6 +44,10 @@ const css=`
 #pType input{background:transparent;border:0;outline:0;color:#fff;font:500 15px Tajawal,system-ui,sans-serif;width:min(260px,40vw);direction:rtl}
 #pType button{background:#16b3c4;border:0;color:#fff;border-radius:999px;padding:8px 14px;font:700 14px Tajawal,system-ui,sans-serif;cursor:pointer}
 #pearl.hide,#pBub.hide,#pBar.hide{display:none!important}
+body.pUnit #pearl{z-index:10} body.pUnit #pBub{z-index:11} body.pUnit #pBar{z-index:11}
+body.pUnit .pChip.gen{display:none} .pChip.unitc{display:none} body.pUnit .pChip.unitc{display:inline-block}
+body.pUnit #pBar{flex-direction:column;align-items:flex-start;bottom:96px;left:max(8px,env(safe-area-inset-left));max-width:none}
+body.pUnit #pMic{position:fixed;left:calc(max(6px,env(safe-area-inset-left)) + var(--pw)*.62);bottom:max(16px,env(safe-area-inset-bottom))}
 body.pOpen #pBar{max-width:calc(100vw - var(--pw)*.62 - min(470px,92vw) - 40px)}
 body.pOpen #pBub{max-width:min(400px,calc(100vw - var(--pw)*.58 - min(470px,92vw) - 40px))}
 #hint{display:none!important}
@@ -76,7 +80,9 @@ bar.innerHTML='<button id="pMic" aria-label="اتكلم مع مستر بيرل">
 document.body.appendChild(bar);
 /* v1.25: أيقونتين بس — شرح المشروع و«إنت مين؟» */
 const CHIPS=[['🎬 اشرحلى المشروع','اشرحلى المشروع'],['إنت مين؟','إنت مين؟']];
-CHIPS.forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
+CHIPS.forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip gen'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
+/* v1.28: أيقونات الوحدة المفتوحة */
+[['💰 بكام؟','الوحدة دى بكام'],['🗓️ عايز أقسط','عايز أقسط'],['💵 كاش','عايز أدفع كاش'],['🎨 باقات التشطيب','إيه باقات التشطيب']].forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip unitc'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
 document.documentElement.style.setProperty('--legendL','calc(var(--pw, 300px) * 0 + 16px)');
 const legend=document.getElementById('legend'); if(legend) legend.style.display='none';
 
@@ -316,6 +322,112 @@ async function visitPlaces(list,landmarks){
 }
 function nArabic(n){ return ({3:'تلات',4:'أربع',5:'خمس',6:'ست'})[n]||String(n); }
 
+/* ---------------- v1.28: مستشار المبيعات للوحدة المفتوحة ----------------
+   بيفهم أسئلة الدفع بالمصرى، ويملا الحاسبة اللى فى شاشة الوحدة، ويقول النتيجة بصوته.
+   نفس قواعد النظام: الباقات = سعر الوحدة + المساحة × سعر متر الباقة، الفايدة ١٥٪ بسيطة فى السنة
+   على المتبقى بعد المقدم، من سنة لـ ١٠ سنين، دفعة الاستلام ٧٫٥٪ من الإجمالى. */
+const UA={open:false,pending:null,askedPkg:false};
+function moneyAr(n){
+  n=Math.round(Number(n)||0); if(n>=1e6){ const m=Math.floor(n/1e6), k=Math.round((n%1e6)/1000); const mm=(m===1?'مليون':m===2?'٢ مليون':nf.format(m)+' مليون'); return (k?mm+' و'+nf.format(k)+' ألف':mm)+' جنيه'; }
+  if(n>=1000){ const k=Math.floor(n/1000), r=n%1000; return nf.format(k)+' ألف'+(r?' و'+nf.format(r):'')+' جنيه'; }
+  return nf.format(n)+' جنيه';
+}
+const yearsAr=y=>y===1?'سنة واحدة':y===2?'سنتين':nf.format(y)+' سنين';
+const AR_N={'واحد':1,'واحده':1,'اتنين':2,'اثنين':2,'تلات':3,'تلاته':3,'ثلاث':3,'ثلاثه':3,'اربع':4,'اربعه':4,'خمس':5,'خمسه':5,'ست':6,'سته':6,'سبع':7,'سبعه':7,'تمن':8,'تمان':8,'تمانيه':8,'ثمانيه':8,'تسع':9,'تسعه':9,'عشر':10,'عشره':10,
+  'حداشر':11,'اتناشر':12,'عشرين':20,'تلاتين':30,'ثلاثين':30,'اربعين':40,'خمسين':50,'ستين':60,'سبعين':70,'تمانين':80,'ثمانين':80,'تسعين':90,
+  'ميه':100,'مية':100,'مائه':100,'ميت':100,'ميتين':200,'تلتميه':300,'تلتميت':300,'ربعميه':400,'ربعميت':400,'خمسميه':500,'خمسميت':500,'ستميه':600,'ستميت':600,'سبعميه':700,'سبعميت':700,'تمنميه':800,'تمنميت':800,'تسعميه':900,'تسعميت':900};
+function wordsToNum(str){   /* «مليون ونص» «تلتميت ألف» «٢ مليون و٢٠٠ ألف» → رقم */
+  const known=w=>/^\d+(\.\d+)?$/.test(w)||AR_N[w]!=null||/^(مليون|ملايين|مليونين|الف|ألف|االف|الاف|آلاف|ألاف|الفين|نص|نصف|ربع)$/.test(w);
+  const T=str.replace(/,/g,'').split(/\s+/).filter(Boolean).map(w=>(!known(w)&&w[0]==='و'&&known(w.slice(1)))?w.slice(1):w);
+  let total=0, cur=0, any=false, last=0;
+  for(const w of T){
+    if(/^\d+(\.\d+)?$/.test(w)){ cur+=parseFloat(w); any=true; continue; }
+    if(AR_N[w]!=null){ cur+=AR_N[w]; any=true; continue; }
+    if(/^(مليون|ملايين|مليونين)$/.test(w)){ const m=(w==='مليونين'?2:(cur||1)); total+=m*1e6; cur=0; last=1e6; any=true; continue; }
+    if(/^(الف|ألف|االف|الاف|آلاف|ألاف|الفين)$/.test(w)){ const k=(w==='الفين'?2:(cur||1)); total+=k*1000; cur=0; last=1000; any=true; continue; }
+    if(w==='نص'||w==='نصف'){ if(last){ total+=last/2; } else cur+=0.5; any=true; continue; }
+    if(w==='ربع'){ if(last){ total+=last/4; } else cur+=0.25; any=true; continue; }
+  }
+  total+=cur; return any?total:null;
+}
+function parsePay(q){
+  let t=' '+norm(q).replace(/[؟?!.،,]/g,' ')+' '; const o={}; const t0=t;
+  // السنين
+  let m=t.match(/(\d+|[\u0600-\u06FF]+)\s*(?:سنين|سنوات|سنه|سنة)/);
+  if(/سنتين/.test(t)){ o.years=2; t=t.replace(/سنتين/,' '); }
+  else if(m){ const v=/^\d+$/.test(m[1])?+m[1]:AR_N[m[1]]; if(v){ o.years=v; t=t.replace(m[0],' '); } else if(/(سنه|سنة)/.test(m[0])&&!/\d/.test(m[0])){ o.years=1; t=t.replace(m[0],' '); } }
+  // نسبة المقدم
+  m=t.match(/(\d+(?:\.\d+)?)\s*(?:%|٪|في الميه|فى الميه|بالميه|في المائه)/); if(m){ o.downPct=+m[1]; t=t.replace(m[0],' '); }
+  else if(/(?:^|\s)نص (?:التمن|السعر|المبلغ|الفلوس|تمنها)/.test(t)) o.downPct=50;
+  else if(/(?:^|\s)ربع (?:التمن|السعر|المبلغ|الفلوس|تمنها)/.test(t)) o.downPct=25;
+  else if(/(?:^|\s)تلت (?:التمن|السعر|المبلغ|الفلوس|تمنها)/.test(t)) o.downPct=100/3;
+  // مبلغ المقدم
+  const mm=t.match(/((?:\d[\d.]*|[\u0600-\u06FF]+)(?:\s+(?:و?\s*)?(?:\d[\d.]*|[\u0600-\u06FF]+)){0,6})/g)||[];
+  for(const chunk of mm){ if(!/مليون|ملايين|مليونين|الف|ألف|الاف|آلاف|الفين|\d{4,}/.test(chunk)) continue;
+    const c=chunk.replace(/^.*?(?=\d|مليون|مليونين|الف|ألف|نص مليون|واحد|اتنين|تلات|اربع|خمس|ست|سبع|تمن|تسع|عشر|عشرين|تلاتين|اربعين|خمسين|ميه|ميت|ميتين|تلتمي|ربعمي|خمسمي|ستمي|سبعمي|تمنمي|تسعمي)/,'');
+    const v=wordsToNum(c); if(v&&v>=1000){ o.down=v; break; } }
+  if(o.down==null&&o.downPct==null&&UA.pending==='down'){ const d=t.match(/\b(\d{5,})\b/); if(d) o.down=+d[1]; }
+  if(o.years==null&&UA.pending==='years'){ const d=t.match(/\b(\d{1,2})\b/)||Object.keys(AR_N).map(w=>t.match(new RegExp('(?:^|\\s)'+w+'(?=\\s|$)'))).find(Boolean); if(d){ const v=/^\d+$/.test(d[1]||'')?+d[1]:AR_N[d[0].trim()]; if(v&&v<=10) o.years=v; } }
+  // الباقة
+  if(/كلاسيك|classic/.test(t)) o.pkg='classic';
+  else if(/بريميوم|بريميم|premium/.test(t)) o.pkg='premium';
+  else if(/لاكشري|لاكجري|لوكشري|لاكچري|luxury|سمارت|smart/.test(t)) o.pkg='luxury';
+  else if(/اشراف|بدون تشطيب|من غير تشطيب|من غير باقه/.test(t)) o.pkg='super';
+  o.cash=/كاش|نقدي|نقدا|مره واحده|دفعه واحده|cash/.test(t);
+  o.inst=/تقسيط|اقسط|قسط|بالقسط|اقساط|على سنين|cash ?no/.test(t)||o.years!=null;
+  o.price=/بكام|سعر|السعر|تمن|ثمن|تكلف|اجمالي|الاجمالي|كام فلوس|هتبقى بكام|هدفع كام/.test(t);
+  o.pkgs=/باقات|باقه|التشطيب|تشطيبات|تشطب/.test(t)&&!o.pkg;
+  o.interest=/فايد|فوايد|فائد|نسبه الزياده|الزياده|بتزيد كام/.test(t);
+  o.maxY=/اقصى|اقصي|لحد كام سنه|اكتر حاجه|اطول/.test(t);
+  o.minDown=/اقل مقدم|ادني مقدم|اقل حاجه|لازم مقدم|المقدم كام|مقدم كام|اقدر ادفع مقدم/.test(t)&&o.down==null&&o.downPct==null;
+  o.dep=/استلام|التسليم|لما استلم/.test(t);
+  o.monthly=/شهري|كل شهر|في الشهر|القسط كام|القسط هيبقى/.test(t);
+  o.count=/كام قسط|عدد الاقساط/.test(t);
+  o.disc=/خصم|تخفيض|عرض|اوفر|كاش باك|هديه/.test(t);
+  const yy=[...t0.matchAll(/(\d+)\s*(?:سنين|سنوات|سنه)/g)].map(x=>+x[1]);
+  o.compare=/قارن|الفرق|ولا\s/.test(t)&&yy.length>=2?yy.slice(0,2):null;
+  return o;
+}
+function unitAdvisor(q){
+  const S=SR.calc&&SR.calc.state(); const u=SR.unitOpen();
+  if(/فيو|الاطلاله|اطلالتها|المنظر|البلكونه|الشباك|بتطل/.test(norm(q))){ const vb=document.getElementById('uView'); if(vb){ say('تعالى أوريك الفيو من الشقة.',{pose:'open'}); setTimeout(()=>vb.click(),900); return true; } }
+  const o=parsePay(q);
+  const payQ=o.cash||o.inst||o.price||o.pkg||o.pkgs||o.interest||o.maxY||o.minDown||o.dep||o.monthly||o.count||o.disc||o.down!=null||o.downPct!=null||o.years!=null||o.compare;
+  if(!payQ) return false;
+  if(!S){ say(u&&u.s!=='a'?'الوحدة دى مش متاحة للبيع دلوقتى، بس أقدر أوريك وحدات متاحة شبهها.':'سعر الوحدة دى عند مستشار المبيعات فى المكتب، وهو هيحسبلك كل التفاصيل.',{pose:'open'}); return true; }
+  const lines=[]; let st=S;
+  if(o.disc){ say('الخصومات والعروض مستشار المبيعات اللى فى المكتب هيوضحهالك بالتفصيل. وأنا أقدر أحسبلك أى نظام دفع دلوقتى.',{pose:'open'}); return true; }
+  if(o.pkg){ if(!S.full){ lines.push('الوحدة دى نص تشطيب، فمفيهاش باقات تشطيب، وسعرها '+moneyAr(S.base)+'.'); } else { st=SR.calc.set({pkg:o.pkg}); UA.askedPkg=true;
+      lines.push(st.pkg==='super'?'تمام، بنسبة إشراف ١٥٪ من غير باقة، السعر '+moneyAr(st.total)+'.':'باقة '+st.pkgName+' بـ '+nf.format(st.pm)+' جنيه للمتر، يعنى '+moneyAr(st.total-st.base)+' زيادة، والإجمالى يبقى '+moneyAr(st.total)+'.');
+      if(st.mode==='inst'&&UA.gotDown&&UA.gotYears&&o.down==null&&o.downPct==null&&o.years==null) lines.push('وبمقدم '+moneyAr(st.down)+' على '+yearsAr(st.years)+' القسط الشهرى يبقى '+moneyAr(st.plan.monthly)+'.'); } }
+  if(o.pkgs&&!o.pkg){ if(!S.full) lines.push('الوحدة دى نص تشطيب، فمفيهاش باقات.'); else { UA.askedPkg=true;
+      lines.push('عندنا ٤ اختيارات: '+S.pkgs.map(p=>p.n+' '+moneyAr(p.total)).join('، و')+'. تحب تستلمها بأنهى باقة؟'); UA.pending='pkg'; } }
+  if(o.compare){ const [a,b]=o.compare; const A=SR.calc.preview({mode:'inst',years:a,down:o.down,downPct:o.downPct}), B=SR.calc.preview({mode:'inst',years:b,down:o.down,downPct:o.downPct});
+    say('بمقدم '+moneyAr(A.down)+': على '+yearsAr(a)+' القسط '+moneyAr(A.plan.monthly)+' والإجمالى '+moneyAr(A.plan.final)+'، وعلى '+yearsAr(b)+' القسط '+moneyAr(B.plan.monthly)+' والإجمالى '+moneyAr(B.plan.final)+'.',{pose:'open'}); return true; }
+  const setInst=o.inst||o.down!=null||o.downPct!=null||(o.years!=null);
+  if(o.cash&&!setInst){ st=SR.calc.set({mode:'cash'}); lines.push('كاش يبقى الإجمالى '+moneyAr(st.total)+'، ودفعة الاستلام '+nf.format(st.depPct)+'٪ يعنى '+moneyAr(st.dep)+'.'); UA.pending=null; }
+  if(setInst){
+    const set={mode:'inst'}; if(o.down!=null) set.down=o.down; if(o.downPct!=null) set.downPct=o.downPct; if(o.years!=null) set.years=o.years;
+    const hadDown=(o.down!=null||o.downPct!=null||UA.gotDown), hadYears=(o.years!=null||UA.gotYears);
+    st=SR.calc.set(set); if(o.down!=null||o.downPct!=null) UA.gotDown=true; if(o.years!=null) UA.gotYears=true;
+    if(o.down!=null&&o.down>st.total) lines.push('المقدم ده أكبر من سعر الوحدة، فحسبته بالسعر كله.');
+    if(!hadDown){ lines.push((o.years!=null?'تمام، على '+yearsAr(st.years)+'. ':'التقسيط عندنا لحد ١٠ سنين، والفايدة ١٥٪ فى السنة على المبلغ المتبقى بعد المقدم، وأى مقدم مقبول. ')+'تحب تدفع مقدم كام؟'); UA.pending='down'; }
+    else if(!hadYears){ lines.push('مقدم '+moneyAr(st.down)+'. تحب تقسط على كام سنة؟ من سنة لعشر سنين.'); UA.pending='years'; }
+    else { lines.push('مقدم '+moneyAr(st.down)+' على '+yearsAr(st.years)+': القسط الشهرى '+moneyAr(st.plan.monthly)+' على '+nf.format(st.plan.months)+' قسط، والإجمالى بالتقسيط '+moneyAr(st.plan.final)+'، ودفعة الاستلام '+moneyAr(st.dep)+'.'); UA.pending=null;
+      if(st.full&&!UA.askedPkg){ lines.push('وتحب تستلمها بأنهى باقة تشطيب؟ كلاسيك ولا بريميوم ولا لاكچري؟'); UA.askedPkg=true; UA.pending='pkg'; } }
+  }
+  if(o.price&&!o.pkg&&!setInst&&!o.cash&&!o.pkgs){ lines.push('الوحدة دى '+nf.format(S.u.a)+' متر، سعرها '+(S.full?'بنسبة إشراف ١٥٪ ':'')+moneyAr(S.pkgs[0].total)+(S.pkg!=='super'?'، وبباقة '+S.pkgName+' '+moneyAr(S.total):'')+'. تحب تدفع كاش ولا تقسيط؟');
+    if(S.full&&!UA.askedPkg) lines.push('ولو حابب تستلمها متشطبة عندنا باقات كلاسيك وبريميوم ولاكچري.'); }
+  if(o.interest&&!setInst) lines.push('الفايدة ١٥٪ بسيطة فى السنة، بتتحسب على المبلغ المتبقى بعد المقدم بس. يعنى على '+yearsAr(st.years)+' المتبقى بيزيد '+nf.format(15*st.years)+'٪.');
+  if(o.maxY&&!setInst) lines.push('تقدر تقسط من سنة لحد ١٠ سنين.');
+  if(o.minDown&&!setInst) lines.push('أى مقدم مقبول، وكل ما المقدم يزيد القسط والفايدة بيقلّوا. تحب تدفع كام؟'), UA.pending='down';
+  if(o.dep&&!setInst&&!o.cash) lines.push('دفعة الاستلام '+nf.format(st.depPct)+'٪ من إجمالى السعر، وهى دلوقتى '+moneyAr(st.dep)+'.');
+  if((o.monthly||o.count)&&!setInst){ if(st.mode!=='inst'){ st=SR.calc.set({mode:'inst'}); } lines.push('بمقدم '+moneyAr(st.down)+' على '+yearsAr(st.years)+'، القسط الشهرى '+moneyAr(st.plan.monthly)+' على '+nf.format(st.plan.months)+' قسط.'); }
+  if(!lines.length) return false;
+  const txt=lines.join(' ');
+  say(txt,{pose:/\?|؟/.test(txt)?'open':'talk'}); return true;
+}
+
 /* ---------------- الفهم ---------------- */
 function norm(s){
   return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
@@ -374,8 +486,63 @@ const FL=['الأرضى','الأول','التانى','التالت'];
 function viewMatch(v,k){ v=String(v||'').toUpperCase().replace(/\s/g,'');
   return k==='lagoon'?/LAGON/.test(v):k==='corner'?/^C\./.test(v):k==='garden'?/GARDEN/.test(v):k==='open'?/OPEN/.test(v):k==='road'?/ROAD/.test(v):true; }
 function bldOf(code){ return SR.BLD.find(b=>b.units.indexOf(code)>=0); }
+/* ---------------- v1.28: اختيار شقة بعينها بالكلام ----------------
+   «شقة ١٠٢ فى عمارة ٦» → يفتحها على طول. «الشقة اللى فى عمارة ١» → يسأل عن الإطلالة والدور
+   والمساحة لحد ما يوصل لشقة واحدة، ويفتحها، وبعدها يبدأ يحسب الدفع. */
+const SEL={cands:null,listed:null,b:null,base:null,crit:{}};
+function viewName(v){ v=String(v||'').toUpperCase().replace(/\s/g,''); const c=/^C\./.test(v);
+  const base=/LAGON/.test(v)?'على اللاجون':/GARDEN/.test(v)?'على الجنينة':/OPEN/.test(v)?'فيو مفتوح':/ROAD/.test(v)?'على الشارع':'';
+  return (c?'ناصية ':'')+base||'—'; }
+function openPicked(u){
+  SEL.cands=null; SEL.listed=null; const b=bldOf(u.b);
+  if(b){ try{ goTo(b,u.f,[u]); }catch(e){} }
+  setTimeout(()=>{ SR.openUnit(u);
+    const st=u.s==='a'?'':(u.s==='r'?' — بس دى محجوزة':' — بس دى اتباعت');
+    const pr=(u.s==='a'&&u.p)?'، سعرها '+moneyAr(u.p)+(/كامل/.test(u.fin||'')?' بنسبة إشراف ١٥٪':''):'';
+    const tx='دى الوحدة '+u.b+'-'+u.n+'، '+nf.format(u.a)+' متر فى الدور '+(FL[u.f]||'')+'، '+viewName(u.v)+pr+st+'.'+(u.s==='a'?' تحب تشوف الفيو منها، ولا نحسب الدفع؟':' تحب أوريك شقة متاحة شبهها؟'); say(tx,{pose:'open',spoken:tx.replace(/B0?(\d+)-(\d+)/g,'بى $1 شقة $2').replace(/B0?(\d+)/g,'بى $1')});
+  },b?1400:200);
+}
+function selectFlow(q,r){
+  const t=' '+norm(q)+' ';
+  let num=null, m=t.match(/b\s*0*(\d{1,3})\s*-\s*(\d{2,4})/); if(m){ r.bld=+m[1]; num=m[2]; }
+  if(!num){ m=t.match(/(?:شقه|وحده|رقم|unit)\s*(?:رقم\s*)?(\d{2,4})(?!\s*(?:متر|م2|الف|مليون))/); if(m) num=m[1]; }
+  const pick=/الشقه اللي|الوحده اللي|شقه في|وحده في|الشقه في|الوحده في|عايز شقه في|عايز الشقه|عايز اشوف شقه في/.test(t);
+  const hasB=r.bld!=null||!!r.bldCode;
+  const cont=SEL.cands&&(r.view||r.floor!=null||r.area||num||/الاولي|التانيه|التالته|الرابعه|الاخيره|دي\s/.test(t)||/^\s*\d{2,4}\s*$/.test(t));
+  if(!(num||(hasB&&pick)||cont)) return false;
+  if(cont&&!num){ const d=t.match(/^\s*(\d{2,4})\s*$/); if(d) num=d[1]; }
+  let L;
+  /* الاختيارات بتتجمّع على مدار الكلام (إطلالة + دور + مساحة)، واللى يتقال جديد بيغيّر القديم */
+  if(cont&&!hasB){ L=(SEL.base||SEL.cands).slice(); if(r.view) SEL.crit.view=r.view; if(r.floor!=null) SEL.crit.floor=r.floor; if(r.area) SEL.crit.area=r.area; r.view=SEL.crit.view; r.floor=SEL.crit.floor; r.area=SEL.crit.area; }
+  else { SEL.crit={view:r.view,floor:r.floor,area:r.area}; L=SR.UNITS().filter(u=>u.m!=null||u.n);
+    if(hasB){ const code=r.bldCode||('B'+String(r.bld).padStart(2,'0')); const bb=SR.BLD.find(b=>b.code===code||b.units.indexOf(code)>=0||b.units.indexOf('B'+r.bld)>=0);
+      if(!bb){ say('مش لاقى عمارة بالرقم ده. قولّى مثلاً عمارة ٧ أو B07.',{pose:'think'}); return true; } SEL.b=bb; L=L.filter(u=>bb.units.indexOf(u.b)>=0); }
+    if(!num) L=L.filter(u=>u.s==='a'); SEL.base=L.slice(); }
+  if(cont&&SEL.listed&&!num&&!r.view&&r.floor==null&&!r.area){ L=SEL.listed.slice(); }
+  if(cont&&SEL.listed){ const ord={'الاولي':0,'التانيه':1,'التالته':2,'الرابعه':3}; for(const k in ord) if(t.includes(k)&&SEL.listed[ord[k]]) L=[SEL.listed[ord[k]]]; if(t.includes('الاخيره')) L=[SEL.listed[SEL.listed.length-1]]; }
+  if(num) L=L.filter(u=>String(u.n)===String(num)||String(u.n).replace(/^0+/,'')===String(num).replace(/^0+/,''));
+  if(r.view) L=L.filter(u=>viewMatch(u.v,r.view));
+  if(r.floor!=null) L=L.filter(u=>u.f===r.floor);
+  if(r.area) L=L.filter(u=>Math.abs((u.a||0)-r.area)<=4);
+  if(!L.length){ say(num?'مش لاقى وحدة بالرقم ده'+(SEL.b?' فى عمارة '+SEL.b.code:'')+'. قولّى رقم العمارة ورقم الشقة، زى «شقة ١٠٢ فى عمارة ٦».':'مفيش شقة متاحة بالمواصفات دى'+(SEL.b?' فى عمارة '+SEL.b.code:'')+'. تحب أدوّرلك على حاجة قريبة؟',{pose:'think'}); return true; }
+  if(L.length>1&&num&&!hasB&&!SEL.b){ SEL.cands=L; const bs=[...new Set(L.map(u=>u.b))]; say('فيه وحدة رقم '+num+' فى أكتر من عمارة: '+bs.join(' و')+'. فى أنهى عمارة؟',{pose:'think'}); return true; }
+  if(L.length===1){ openPicked(L[0]); return true; }
+  SEL.cands=L; SEL.listed=null; const b=SEL.b||bldOf(L[0].b); if(b){ try{ goTo(b,null,L); }catch(e){} }
+  const cnt=(arr,key)=>{ const c=new Map(); arr.forEach(u=>{ const k=key(u); c.set(k,(c.get(k)||0)+1); }); return c; };
+  const vs=cnt(L,u=>viewName(u.v)), fs=cnt(L,u=>u.f), as=cnt(L,u=>u.a);   /* لو الإطلالة اتحددت مانسألش عنها تانى (حتى لو فيه ناصية) */
+  const where=b?' فى عمارة '+b.code:'';
+  if(vs.size>1&&r.view==null){ say('عندنا '+nf.format(L.length)+' شقق متاحة'+where+': '+[...vs].map(([k,n])=>nf.format(n)+' '+k).join('، و')+'. تحب أنهى إطلالة؟',{pose:'open'}); return true; }
+  if(fs.size>1&&r.floor==null){ say('فيه '+nf.format(L.length)+' شقق'+where+': '+[...fs].sort((a,c)=>a[0]-c[0]).map(([f,n])=>nf.format(n)+' فى الدور '+FL[f]).join('، و')+'. تحب أنهى دور؟',{pose:'open'}); return true; }
+  if(as.size>1&&!r.area&&L.length>4){ say('المساحات المتاحة'+where+': '+[...as].sort((a,c)=>a[0]-c[0]).map(([a,n])=>nf.format(a)+' متر').join('، و')+'. تحب أنهى مساحة؟',{pose:'open'}); return true; }
+  SEL.listed=L.slice(0,5);
+  say('عندنا '+SEL.listed.map((u,i)=>'شقة '+u.n+' '+nf.format(u.a)+' متر'+(u.p?' بـ '+moneyAr(u.p):'')).join('، و')+'. أنهى واحدة؟ قولّى رقمها.',{pose:'open'}); return true;
+}
+
 function answer(q){
+  if(SR.unitOpen&&SR.unitOpen()&&unitAdvisor(q)) return;
   const r=parse(q); const U=SR.UNITS();
+  if(selectFlow(q,r)) return;
+  SEL.cands=null; SEL.listed=null; SEL.b=null; SEL.base=null; SEL.crit={};
   if(r.landmarks){ const P=allPlaces(); if(P.length) return visitPlaces(P,true); return startTour(); }
   if(r.tour){ return startTour(); }
   if(!/شق[هة]|شقق|وحد[هة]|وحدات|متاح|سعر|اسعار|مساح|متر|دور|تقسيط|كاش/.test(norm(q))){ const pl=matchPlaces(q); if(pl.length) return visitPlaces(pl); }
@@ -540,7 +707,7 @@ inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); typ
 mic.addEventListener('contextmenu',e=>{ e.preventDefault(); typeBox.style.display=typeBox.style.display==='flex'?'none':'flex'; if(typeBox.style.display==='flex') inp.focus(); });
 
 function ask(q){ if(!SR) return; try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } }
-window.PEARL={ask,say,setPose,parse};
+window.PEARL={ask,say,setPose,parse,parsePay};
 
 /* ---------------- التشغيل ---------------- */
 function boot(){
@@ -549,7 +716,11 @@ function boot(){
   const panel=document.getElementById('panel');
   const sync=()=>{ const small=matchMedia('(max-width:760px)').matches, open=panel&&panel.classList.contains('open'); const u=document.getElementById('unit'); const uo=u&&u.classList.contains('open');
     document.body.classList.toggle('pOpen',!!open&&!small);
-    root.classList.toggle('hide',(small&&open)||uo); bar.classList.toggle('hide',(small&&open)||uo); bub.classList.toggle('hide',(small&&open)||uo); };
+    /* v1.28: الوحدة مفتوحة → مستر بيرل بيفضل ظاهر (على الشاشات الكبيرة) كمستشار مبيعات للوحدة */
+    const hideIt=(small&&(open||uo));
+    root.classList.toggle('hide',hideIt); bar.classList.toggle('hide',hideIt); bub.classList.toggle('hide',hideIt);
+    document.body.classList.toggle('pUnit',!!uo&&!small);
+    if(!!uo!==UA.open){ UA.open=!!uo; UA.pending=null; UA.askedPkg=false; UA.gotDown=false; UA.gotYears=false; } };
   new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']});
   const u=document.getElementById('unit'); if(u) new MutationObserver(sync).observe(u,{attributes:true,attributeFilter:['class']});
   sync();
