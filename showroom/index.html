@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap">
 <style>
-/* Aqua Pearl Showroom — v1.23 (بحيرة البجع مية وحواليها رصيف طوبى، الفيو من الشقة: دوسة على البلان بتوريك المنظر من البلكونة، حاسبة سعر بالتشطيب والتقسيط فى شاشة الوحدة، الشاشة مابتقفلش غير بالـ ✕، الموديل الجديد بالفرش الحقيقى، ألوان أرضيات زى فيديو لوميون، ترحيب جديد، المايك بيفضل مفتوح لحد ما تقفله، جملة انتظار فورية بنفس صوت مستر بيرل، صوت راجل طبيعى لمستر بيرل، مستر بيرل بيرد على أى سؤال من المخ على كلاودفلير، شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
+/* Aqua Pearl Showroom — v1.24 (وضع تظبيط مكان الشقق للمدير ?setup=1، بحيرة البجع مية وحواليها رصيف طوبى، الفيو من الشقة: دوسة على البلان بتوريك المنظر من البلكونة، حاسبة سعر بالتشطيب والتقسيط فى شاشة الوحدة، الشاشة مابتقفلش غير بالـ ✕، الموديل الجديد بالفرش الحقيقى، ألوان أرضيات زى فيديو لوميون، ترحيب جديد، المايك بيفضل مفتوح لحد ما تقفله، جملة انتظار فورية بنفس صوت مستر بيرل، صوت راجل طبيعى لمستر بيرل، مستر بيرل بيرد على أى سؤال من المخ على كلاودفلير، شيل الطبقة الرمادى من الأسطح، واجهات بيج وقعدات كافيهات على الأسطح، ألوان وتفاصيل فيديو لوميون، إلغاء التكسير والزغللة، رعشة الأسطح والأرضيات، رقم النسخة ظاهر جنب الاسم، شيل الأسطح المكرّرة اللى كانت بتترعش، دقة مكان أعلى، اللافتات بتتحرك بنعومة ومن بعيد بتبقى أصغر، الألوان مابقتش تترعش، الساحة الغاطسة والأكواريوم، حمامات سباحة على الأسطح، حواف القنوات خضرا، خامات حقيقية، أسماء B07/B09/B12/MALL، اللافتات مابتركبش على بعض، مستر بيرل: مساعد بالصوت بيشاور على العمارات، أرقام نسخة على الملفات عشان المتصفح مايفضلش على القديم، المشروع على حافة الطريق بالظبط، ضل وظل ناعم محسوبين مسبقًا، أوضاع كمبيوتر/شاشة سامسونج/موبايل، موديل تفصيلى لشاشة المكتب، ملمس أرضيات، لمعة شمس، لف تلقائى من البداية وبعد ٣٠ ثانية، سما وإضاءة وإزاز ونخل وعربيات ومحيط المشروع) */
 :root{
   --navy:#0d2236; --navy2:#16344f; --ink:#0f1c29; --aqua:#16b3c4; --aqua2:#0e8f9e; --pearl:#f6f3ec;
   --gold:#c9a24a; --sold:#9aa3ad; --glass:rgba(13,34,54,.78); --line:rgba(255,255,255,.12);
@@ -117,6 +117,16 @@ button{font-family:inherit;cursor:pointer;border:0}
 .price .bk{display:block;font-size:12px;opacity:.9;margin-top:4px}
 #unit.viewing{display:none!important}
 body.viewing #labels,body.viewing #panel,body.viewing #legend,body.viewing #hint,body.viewing #pearl,body.viewing #pBar,body.viewing #pBub{display:none!important}
+#setup{position:fixed;top:84px;left:16px;z-index:13;width:300px;max-height:calc(100vh - 110px);overflow-y:auto;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:14px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:10px}
+#setup.wide{width:min(620px,60vw)} #setup #suImg{cursor:zoom-in}
+body.setup #pearl,body.setup #pBar,body.setup #pBub{display:none!important}
+#setup h4{margin:0;font-size:17px} #setup .note{font-size:13px;opacity:.8;line-height:1.6}
+#setup .bl,#setup .ml{display:flex;flex-wrap:wrap;gap:6px}
+#setup button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:9px 11px;font:inherit;font-size:14.5px;font-weight:800}
+#setup button.on{background:var(--aqua);border-color:var(--aqua)}
+#setup button.ok{box-shadow:inset 0 -3px 0 #46d17a}
+#setup .act{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#setup .act button.g{background:#2e9e5b;border-color:#2e9e5b} #setup .act button.y{background:var(--gold);border-color:var(--gold);color:#1b1405}
 #vBar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:12;display:none;align-items:center;gap:12px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:18px;padding:10px 12px 10px 18px;color:#fff;box-shadow:0 14px 40px rgba(0,0,0,.35);font-size:16px}
 body.viewing #vBar{display:flex}
 #vBar b{font-weight:800} #vBar small{display:block;opacity:.75;font-size:13px}
@@ -177,7 +187,7 @@ body.viewing #vBar{display:flex}
 <div id="labels"></div>
 
 <div id="top">
-  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.23</span></small></div></div>
+  <div class="brand"><div class="mk"></div><div><b>AQUA PEARL CITY</b><small>مدينة أكوا بيرل — الإسماعيلية <span class="ver">v1.24</span></small></div></div>
   <div class="sp"></div>
   <div id="live" title=""><i></i><span>—</span></div>
   <button class="tbtn" id="bAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="t">كل المتاح</span></button>
@@ -948,6 +958,7 @@ canvas.addEventListener('pointerup',e=>{
   if(!down) return;
   const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y), dt=performance.now()-down.t; down=null;
   if(VSAVE) return;   /* فى وضع الفيو مافيش اختيار عمارات */
+  if(SETUP&&SU.key){ setupTap(e); return; }
   if(moved>9||dt>600) return;
   ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
   ray.setFromCamera(ndc,camera);
@@ -1169,11 +1180,18 @@ $('#uClose').onclick=()=>{poke();closeUnit();};
    دوسة على البلان (أو الزرار) → الكاميرا بتقف عند واجهة الشقة الحقيقية فى الموديل،
    على ارتفاع الدور، وباصّة لبرّه. السحب بيلف حواليك. «رجوع للبلان» بيرجّع كل حاجة زى ما كانت. */
 let VU=null, VSAVE=null;
+/* ---------- v1.24: وضع التظبيط (?setup=1) — المدير بيحدد مكان كل نموذج بإيده ----------
+   الأماكن بتتحفظ على الجهاز ده وبتتصدّر ملف JSON يتثبّت فى data.js للكل. */
+const SETUP=QS.has('setup');
+let VOVR={}; try{ VOVR=JSON.parse(localStorage.getItem('apViewOvr')||'{}')||{}; }catch(e){ VOVR={}; }
+const saveOvr=()=>{ try{ localStorage.setItem('apViewOvr',JSON.stringify(VOVR)); }catch(e){} };
+let SU={b:null,key:null};
 function enterView(ipt){
   if(!VU||!VU.u) return; const u=VU.u, VM=window.SR_VIEWMAP||{pages:{},pts:{}};
   const b=BLD.find(b=>b.units.indexOf(u.b)>=0); if(!b) return;
-  let wp=null; const A=VU.pg&&VM.pages[VU.pg];
-  if(ipt&&A) wp=[A[0]*ipt[0]+A[1]*ipt[1]+A[2], A[3]*ipt[0]+A[4]*ipt[1]+A[5]];
+  let wp=null; const A=VU.pg&&VM.pages[VU.pg], ov=VOVR[u.b+'|'+u.m]||(VM.fix&&VM.fix[u.b+'|'+u.m]);
+  if(ov) wp=ov.slice();   /* مكان متظبّط بالإيد — هو الأدق */
+  else if(ipt&&A) wp=[A[0]*ipt[0]+A[1]*ipt[1]+A[2], A[3]*ipt[0]+A[4]*ipt[1]+A[5]];
   if(!wp){ const q=VM.pts[u.b+'|'+u.m]; if(q) wp=q.slice(); }
   if(!wp) wp=[b.cx,b.cz];
   /* الواجهات القريبة من الشقة: بنختار اللى قدامها فضا مفتوح (مش عمارة لازقة) */
@@ -1211,9 +1229,64 @@ function exitView(){
   controls.minDistance=VSAVE.min; controls.maxDistance=VSAVE.max; controls.minPolarAngle=VSAVE.minP; controls.maxPolarAngle=VSAVE.maxP; controls.enablePan=VSAVE.pan; controls.enableZoom=VSAVE.zoom; controls.rotateSpeed=VSAVE.rs;
   camera.fov=VSAVE.fov; camera.near=VSAVE.near; camera.far=VSAVE.far; camera.updateProjectionMatrix();
   flyTo(VSAVE.p,VSAVE.t,1200); VSAVE=null;
+  if(SETUP) setTimeout(setupRender,50);
   document.body.classList.remove('viewing'); unitEl.classList.remove('viewing'); need();
 }
 $('#vBack').onclick=()=>{ poke(); exitView(); };
+
+function setupModels(b){
+  const ks=new Map();
+  for(const u of UNITS) if(b.units.indexOf(u.b)>=0&&u.m!=null){ const k=u.b+'|'+u.m; if(!ks.has(k)) ks.set(k,u); }
+  return [...ks.entries()].sort((a,c)=>a[0].localeCompare(c[0],undefined,{numeric:true}));
+}
+function setupRender(){
+  let el=$('#setup'); if(!el){ el=document.createElement('div'); el.id='setup'; document.body.appendChild(el); }
+  const blds=BLD.filter(b=>b.units.length&&setupModels(b).length);
+  let h='<h4>⚙️ تظبيط مكان الشقق</h4><div class="note">اختار العمارة والنموذج، وبعدين دوس على مكان الشقة على العمارة من فوق.</div><div class="bl">'+blds.map(b=>'<button data-b="'+b.code+'" class="'+(SU.b===b.code?'on':'')+'">'+b.code+'</button>').join('')+'</div>';
+  const b=BLD.find(x=>x.code===SU.b);
+  if(b){ h+='<div class="ml">'+setupModels(b).map(([k])=>'<button data-k="'+k+'" class="'+(SU.key===k?'on ':'')+(VOVR[k]?'ok':'')+'">'+k.replace('|',' · ')+'</button>').join('')+'</div>'; }
+  if(SU.key) h+='<img id="suImg" alt="" style="width:100%;border-radius:10px;background:#fff;min-height:60px">';
+  if(SU.key) h+='<div class="note">'+(VOVR[SU.key]?'✔ متحدد — دوس تانى على العمارة لو عايز تغيّره':'👆 دوس على مكان نموذج '+SU.key.split('|')[1]+' على العمارة')+'</div><div class="act"><button class="g" id="suOk">✔ تمام، اللى بعده</button><button id="suView">👁️ شوف الفيو</button><button id="suClr">↺ رجّعه أوتوماتيك</button><button class="y" id="suExp">⬇ تصدير</button></div>';
+  else h+='<div class="act"><button class="y" id="suExp">⬇ تصدير ('+Object.keys(VOVR).length+')</button></div>';
+  el.innerHTML=h;
+  el.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{ poke(); SU.b=x.dataset.b; SU.key=null; setupTop(BLD.find(b=>b.code===SU.b)); setupRender(); });
+  el.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{ poke(); SU.key=x.dataset.k; setupTop(BLD.find(b=>b.code===SU.b)); setupRender(); });
+  const q=id=>el.querySelector(id);
+  if(q('#suOk')) q('#suOk').onclick=()=>{ poke(); const L=setupModels(b).map(x=>x[0]); const i=L.indexOf(SU.key); SU.key=L[i+1]||null; setupRender(); };
+  if(q('#suView')) q('#suView').onclick=()=>{ poke(); setupView(); };
+  if(q('#suClr')) q('#suClr').onclick=()=>{ poke(); delete VOVR[SU.key]; saveOvr(); setupRender(); };
+  q('#suExp').onclick=()=>{ poke(); const txt=JSON.stringify({at:new Date().toISOString(),fix:VOVR},null,1);
+    try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download='showroom_views.json'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
+    try{ navigator.clipboard&&navigator.clipboard.writeText(txt).catch(()=>{}); }catch(e){} };
+  if(SU.key){ const [bb,mm]=SU.key.split('|'); const u=UNITS.find(u=>u.b===bb&&String(u.m)===mm); const pm=u&&matchPlan(u);
+    const im0=$('#suImg'); if(im0) im0.onclick=()=>{ $('#setup').classList.toggle('wide'); };
+    if(pm) loadPlans().then(ok=>{ const im=$('#suImg'); const src=ok&&window.PLAN_IMGS&&window.PLAN_IMGS[pm.pdf+'_'+pm.page]; if(im&&src) im.src=src; else if(im) im.remove(); });
+    else { const im=$('#suImg'); if(im) im.remove(); } }
+  setupMarks();
+}
+let suMarks=null;
+function setupMarks(){
+  if(suMarks){ scene.remove(suMarks); suMarks=null; }
+  const g=new THREE.Group(); const b=BLD.find(x=>x.code===SU.b); if(!b){ need(); return; }
+  for(const [k] of setupModels(b)){ const p=VOVR[k]; if(!p) continue;
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,0.4,20),new THREE.MeshBasicMaterial({color:k===SU.key?0xffc83d:0x46d17a,depthTest:false}));
+    m.position.set(p[0],b.top+1.5,p[1]); m.renderOrder=9; g.add(m); }
+  suMarks=g; scene.add(g); need();
+}
+function setupTop(b){ if(!b) return; closePanel(); const t=new THREE.Vector3(b.cx,b.top,b.cz); const H=Math.max(140,(b.r||40)*4.2); flyTo(new THREE.Vector3(b.cx+2,b.top+H,b.cz+H*0.15),t,1000); }
+function setupTap(e){
+  const b=BLD.find(x=>x.code===SU.b); if(!b) return;
+  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1); ray.setFromCamera(ndc,camera);
+  const pl=new THREE.Plane(new THREE.Vector3(0,1,0),-b.top); const hit=new THREE.Vector3();
+  if(!ray.ray.intersectPlane(pl,hit)) return;
+  VOVR[SU.key]=[+hit.x.toFixed(2),+hit.z.toFixed(2)]; saveOvr(); setupRender(); setupView();
+}
+function setupView(){
+  const [bb,mm]=SU.key.split('|'); const L=UNITS.filter(u=>u.b===bb&&String(u.m)===mm);
+  const u=L.find(u=>u.f===2)||L.sort((a,c)=>c.f-a.f)[0]; if(!u) return;
+  VU={u,pg:null}; enterView(null);
+}
+if(SETUP){ document.body.classList.add('setup'); setTimeout(setupRender,1500); }
 
 /* تكبير وتحريك البلان باللمس */
 function panzoom(box,img){
@@ -1257,6 +1330,7 @@ function poke(){ idleT=performance.now(); if(autoRot){ autoRot=false; controls.a
 poke();
 setInterval(()=>{
   if(unitEl.classList.contains('open')) return;   /* v1.21: الوحدة مفتوحة → مافيش رجوع تلقائى */
+  if(QS.has('setup')||document.body.classList.contains('viewing')) return;   /* وضع التظبيط / الفيو: مافيش رجوع تلقائى */
   if(!autoRot&&performance.now()-idleT>IDLE_MS){
     closeUnit(); closePanel(); flyTo(HOME.pos,HOME.tgt,2200);
     setTimeout(()=>{ if(performance.now()-idleT>IDLE_MS){ autoRot=true; controls.autoRotate=true; controls.autoRotateSpeed=ROT_SPEED; $('#hint').classList.remove('gone'); hintGone=false; } },2300);
