@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.18';
+const V='?v=1.19';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -507,6 +507,7 @@ function selectFlow(q,r){
   let num=null, m=t.match(/b\s*0*(\d{1,3})\s*-\s*(\d{2,4})/); if(m){ r.bld=+m[1]; num=m[2]; }
   if(!num){ m=t.match(/(?:شقه|وحده|رقم|unit)\s*(?:رقم\s*)?(\d{2,4})(?!\s*(?:متر|م2|الف|مليون))/); if(m) num=m[1]; }
   const pick=/الشقه اللي|الوحده اللي|شقه في|وحده في|الشقه في|الوحده في|عايز شقه في|عايز الشقه|عايز اشوف شقه في/.test(t);
+  if(num&&r.bld==null&&!r.bldCode&&SR.selected&&SR.selected()){ const sb=SR.selected(); r.bldCode=sb.code; }
   const hasB=r.bld!=null||!!r.bldCode;
   const cont=SEL.cands&&(r.view||r.floor!=null||r.area||num||/الاولي|التانيه|التالته|الرابعه|الاخيره|دي\s/.test(t)||/^\s*\d{2,4}\s*$/.test(t));
   if(!(num||(hasB&&pick)||cont)) return false;
@@ -538,7 +539,36 @@ function selectFlow(q,r){
   say('عندنا '+SEL.listed.map((u,i)=>'شقة '+u.n+' '+nf.format(u.a)+' متر'+(u.p?' بـ '+moneyAr(u.p):'')).join('، و')+'. أنهى واحدة؟ قولّى رقمها.',{pose:'open'}); return true;
 }
 
+/* ---------------- v1.29: أى زرار فى الشوروم ينفع يتقال بالصوت (اتجاه عام) ---------------- */
+function clickId(id){ const e=document.getElementById(id); if(e){ e.click(); return true; } return false; }
+function commandFlow(q){
+  const t=' '+norm(q).replace(/[؟?!.،,]/g,' ')+' ';
+  const viewing=document.body.classList.contains('viewing'), uo=SR.unitOpen&&SR.unitOpen(), po=SR.selected&&SR.selected();
+  // وقّف الكلام / الجولة
+  if(/^\s*(وقف|استني|اسكت|بس كده|كفايه)\s*$/.test(t)){ sayId++; stopAll(); stopTour(); show('تمام 👌'); hideBubLater(1500); return true; }
+  // رجوع / قفل
+  if(/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|رجعني|ارجع ورا)\s*$/.test(t)||/(اقفل|قفل)\s*(الشاشه|الوحده|الشقه|البلان|الصفحه|اللوحه)/.test(t)||/ارجع (للبلان|للشقه|للوحده)/.test(t)){
+    if(viewing){ clickId('vBack'); say('رجعنا للشقة.',{pose:'open'}); return true; }
+    if(uo){ clickId('uClose'); say('قفلت الوحدة. تحب تشوف شقة تانية؟',{pose:'open'}); return true; }
+    const pan=document.getElementById('panel'); if(po||(pan&&pan.classList.contains('open'))){ clickId('pClose'); say('تمام.',{pose:'idle'}); return true; }
+    clickId('bHome'); say('ده المشروع كله من فوق.',{pose:'open'}); return true; }
+  if(/الموقع كله|المشروع كله|من فوق|الصوره الكامله|ارجع للاول|الرئيسيه|وريني المشروع من بعيد/.test(t)){
+    if(viewing) clickId('vBack'); if(uo) clickId('uClose'); clickId('bHome'); say('ده أكوا بيرل سيتى كله من فوق.',{pose:'open'}); return true; }
+  if(/كل المتاح|كل الوحدات المتاحه|اعرض المتاح|لسته المتاح|قايمه المتاح/.test(t)&&!/(b\s*\d|عماره|مبني|مول)/.test(t)){ if(uo) clickId('uClose'); clickId('bAll'); say('دى كل الوحدات المتاحة. دوس على أى واحدة، أو قولّى رقمها.',{pose:'open'}); return true; }
+  if(/ملء الشاشه|فول سكرين|شاشه كامله|كبر الشاشه/.test(t)){ clickId('bFs'); show('تمام 👌'); hideBubLater(1500); return true; }
+  if(uo&&!viewing){
+    const zb=z=>{ const b=document.querySelector('#uPlan .zh button[data-z="'+z+'"]'); if(b){ b.click(); return true; } return false; };
+    if(/(كبر|قرب|زوم|كبرلي)\s*(البلان|الرسمه|المخطط)?/.test(t)&&/كبر|قرب|زوم/.test(t)&&!/الشاشه/.test(t)){ zb('1.25'); zb('1.25'); show('كبّرت البلان.'); hideBubLater(1500); return true; }
+    if(/(صغر|بعد)\s*(البلان|الرسمه|المخطط)?/.test(t)&&/صغر|بعد/.test(t)){ zb('0.8'); zb('0.8'); show('صغّرت البلان.'); hideBubLater(1500); return true; }
+    if(/البلان كله|ظبط البلان|رجع البلان/.test(t)){ zb('0'); show('ده البلان كله.'); hideBubLater(1500); return true; }
+  }
+  // الدور فى العمارة المفتوحة
+  if(po&&!uo&&/(الدور|دور)\s/.test(t)){ const r=parse(q); if(r.floor!=null&&SR.setFloor){ SR.setFloor(r.floor); say('دى شقق الدور '+(FL[r.floor]||'')+' فى '+po.code+'.',{pose:'open'}); return true; } }
+  return false;
+}
+
 function answer(q){
+  if(commandFlow(q)) return;
   if(SR.unitOpen&&SR.unitOpen()&&unitAdvisor(q)) return;
   const r=parse(q); const U=SR.UNITS();
   if(selectFlow(q,r)) return;
@@ -636,7 +666,7 @@ async function askAI_(q){
   if(fillerUrls.length){ const fu=fillerUrls[fillerIx++%fillerUrls.length]; setPose('idle'); fillerDone=Promise.race([playAudio(fu,fid).catch(()=>{}), new Promise(r=>setTimeout(r,3000))]); }
   try{
     const ctx=SR.UNITS().filter(u=>u.s==='a').map(u=>[u.b,u.n,u.f,u.a,u.v,u.fin,u.p].join('|')).join('\n');
-    const PL=(SR.PLACES?SR.PLACES():[]); const pctx=PL.map(p=>[p.id,p.n,p.t.replace(/\s+/g,' ')].join('|')).join('\n');
+    const PL=(SR.PLACES?SR.PLACES():[]); const pctx=PL.map(p=>[p.id,p.n,p.t.replace(/\s+/g,' ')].join('|')).join('\n')+((SR.FAQ?SR.FAQ():[]).map(f=>'\n-|سؤال: '+f.q+'|'+String(f.a).replace(/\s+/g,' ')).join(''));
     const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx,places:pctx})});
     if(!r.ok) throw new Error('ai '+r.status);
     const j=await r.json(); const a=String(j.answer||'').slice(0,600);
