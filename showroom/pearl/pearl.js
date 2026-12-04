@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.14';
+const V='?v=1.15';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -271,6 +271,42 @@ async function startTour(){
 /* أى لمسة على الموقع أو سؤال جديد بيوقف الجولة */
 setTimeout(()=>{ try{ SR&&SR.renderer&&SR.renderer.domElement.addEventListener('pointerdown',()=>{ if(touring){ sayId++; stopAll(); stopTour(); } }); }catch(e){} },1500);
 
+/* ---------------- v1.26: أماكن مستر بيرل (المدير شرحها من الداشبورد) ---------------- */
+const PL_STOP=new Set(['فين','في','فى','عايز','عاوز','وريني','ورينى','شوف','اشوف','هو','هي','ده','دي','دا','عن','على','علي','من','فيه','في','ايه','إيه','حلو','ممكن','لو','سمحت','بتاع','بتاعه','بتاعت','المشروع','عندكم','عندك','تقدر','توريني','تفرجني','فرجني','مستر','بيرل','و','يا','هل']);
+function plTokens(s){ return norm(s).replace(/[^\u0600-\u06FFa-z0-9 ]/g,' ').split(/\s+/).map(w=>w.replace(/^(وال|بال|فال|كال|لل|ال)/,'').replace(/^و(?=..)/,'')).filter(w=>w.length>=2&&!PL_STOP.has(w)); }
+const plSame=(a,b)=>a===b||(a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a)))||(a.length>=4&&b.length>=4&&(a.slice(0,4)===b.slice(0,4)));
+function matchPlaces(q){
+  const P=(SR&&SR.PLACES)?SR.PLACES():[]; if(!P.length) return [];
+  const qt=plTokens(q); if(!qt.length) return [];
+  const sc=P.map(p=>{ const nt=plTokens(p.n); if(!nt.length) return {p,s:0,h:0}; const h=nt.filter(w=>qt.some(x=>plSame(x,w))).length; return {p,s:h/nt.length,h}; }).filter(o=>o.h>=1&&o.s>=0.5);
+  if(!sc.length) return [];
+  const best=Math.max(...sc.map(o=>o.s)); return sc.filter(o=>o.s>=best-0.01).map(o=>o.p).slice(0,6);
+}
+function placeCam(p){ const V3=SR.camera.position.constructor; const t=new V3(p.x,p.y||0,p.z); const dir=SR.camera.position.clone().sub(SR.controls.target); dir.y=0; if(dir.lengthSq()<1) dir.set(1,0,1); dir.normalize();
+  SR.flyTo(t.clone().addScaledVector(dir,52).setY((p.y||0)+32),t,2200); }
+async function visitPlaces(list){
+  const id=++sayId; stopAll(); stopTour(); touring=true;
+  if(convOn&&listening){ try{rec.abort();}catch(e){} }
+  SR.closePanel&&SR.closePanel();
+  const steps=[];
+  if(list.length>1) steps.push({t:'عندنا '+(list.length===2?'مكانين':nArabic(list.length)+' أماكن')+': '+list.map(p=>p.n).join('، و')+'. تعالى أوريك.',p:null});
+  list.forEach(p=>steps.push({t:p.t,p}));
+  for(const st of steps){
+    if(id!==sayId||!touring) break;
+    SR.poke&&SR.poke(); show(st.t);
+    if(st.p){ placeCam(st.p); setTimeout(()=>{ if(id!==sayId) return; try{ const sp=SR.screenOf({cx:st.p.x,cz:st.p.z,top:(st.p.y||0)}), px=root.getBoundingClientRect(); setPose(sp.x>=px.left+px.width/2?'pointR':'pointL',5200); }catch(e){} },2300); }
+    else setPose('open',3000);
+    const dur=Math.max(2600,st.t.length*80);
+    busyN++; let url=null; try{ url=await tourAudio(st.t,true); }catch(e){ url=null; } finally{ busyN--; }
+    if(id!==sayId||!touring) break;
+    if(url){ try{ await playAudio(url,id); }catch(e){ await new Promise(r=>setTimeout(r,dur)); } URL.revokeObjectURL(url); }
+    else { speakDevice(st.t,dur); await new Promise(r=>setTimeout(r,dur)); }
+    await new Promise(r=>setTimeout(r,500));
+  }
+  const done=(id===sayId&&touring); touring=false; if(done) hideBubLater(7000);
+}
+function nArabic(n){ return ({3:'تلات',4:'أربع',5:'خمس',6:'ست'})[n]||String(n); }
+
 /* ---------------- الفهم ---------------- */
 function norm(s){
   return String(s||'').replace(/[ً-ْـ]/g,'').replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
@@ -330,6 +366,7 @@ function bldOf(code){ return SR.BLD.find(b=>b.units.indexOf(code)>=0); }
 function answer(q){
   const r=parse(q); const U=SR.UNITS();
   if(r.tour){ return startTour(); }
+  if(!/شق[هة]|شقق|وحد[هة]|وحدات|متاح|سعر|اسعار|مساح|متر|دور|تقسيط|كاش/.test(norm(q))){ const pl=matchPlaces(q); if(pl.length) return visitPlaces(pl); }
   if(r.thanks){ return say('العفو! أنا هنا لو احتجت أى حاجة تانية.',{pose:'thumbs'}); }
   if(r.who&&!r.want){ return say('أنا مستر بيرل، مساعدك فى أكوا بيرل سيتى. اسألنى عن الشقق المتاحة، والمساحات، والأسعار، والإطلالة، وأنا أوريك مكانها على الماكيت.',{pose:'open'}); }
   if(r.greet&&!r.want&&r.bld==null&&!r.view){ return say('أهلاً بيك فى أكوا بيرل سيتى! تحب تشوف شقق على اللاجون، ولا بمساحة معينة؟',{pose:'wave'}); }
@@ -420,7 +457,8 @@ async function askAI_(q){
   if(fillerUrls.length){ const fu=fillerUrls[fillerIx++%fillerUrls.length]; setPose('idle'); fillerDone=Promise.race([playAudio(fu,fid).catch(()=>{}), new Promise(r=>setTimeout(r,3000))]); }
   try{
     const ctx=SR.UNITS().filter(u=>u.s==='a').map(u=>[u.b,u.n,u.f,u.a,u.v,u.fin,u.p].join('|')).join('\n');
-    const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx})});
+    const PL=(SR.PLACES?SR.PLACES():[]); const pctx=PL.map(p=>[p.id,p.n,p.t.replace(/\s+/g,' ')].join('|')).join('\n');
+    const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx,places:pctx})});
     if(!r.ok) throw new Error('ai '+r.status);
     const j=await r.json(); const a=String(j.answer||'').slice(0,600);
     if(!a) throw new Error('empty');
@@ -428,6 +466,8 @@ async function askAI_(q){
     await Promise.all([fillerDone, prefetchTTS(spoken)]);
     if(fid!==sayId) return;   // العميل قاطعه بسؤال جديد
     setPose('idle');
+    const pp=j.place&&PL.find(p=>p.id===String(j.place));
+    if(pp){ placeCam(pp); setTimeout(()=>{ try{ const sp=SR.screenOf({cx:pp.x,cz:pp.z,top:pp.y||0}), px=root.getBoundingClientRect(); setPose(sp.x>=px.left+px.width/2?'pointR':'pointL',5200); }catch(e){} },2200); return say(a,{spoken:a.replace(/B0?(\d+)/g,'بى $1')}); }
     const b=j.building&&SR.BLD.find(x=>x.code===String(j.building).toUpperCase());
     if(b){ goTo(b,null,[b]); return pointAt(b,a,a.replace(/B0?(\d+)/g,'بى $1')); }
     say(a,{pose:'talk',spoken:a.replace(/B0?(\d+)/g,'بى $1')});
