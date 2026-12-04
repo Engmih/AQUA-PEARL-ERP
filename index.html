@@ -2266,6 +2266,7 @@ if (!AP_NOSW && 'serviceWorker' in navigator && location.protocol.startsWith('ht
       <div class="screen" id="scr-attach"></div>
       <div class="screen" id="scr-importScr"></div>
       <div class="screen" id="scr-usage"></div>
+      <div class="screen" id="scr-showroomAdm"></div>
       <div class="screen" id="scr-settings"></div>
     </main>
     <!-- Receipt print area (inside page-cell so letterhead repeats above it too) -->
@@ -5407,8 +5408,8 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.26';
-const APP_BUILD= '2026-11-09';
+const APP_VER  = 'v62.27';
+const APP_BUILD= '2026-12-04';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
    لحظة الفتح ثم يُصحَّح بعد تحميل البيانات. الآن مصدره واحد فقط. */
@@ -5790,7 +5791,7 @@ const SCREENS=[
  ['sold','🏷️ الوحدات المباعة',1],['returnedScr','↩️ الوحدات المرتجعة',1],
  ['wallets','💰 رصيد العملاء'],['news','📢 الأخبار والعروض'],['cashflow','📈 التدفقات النقدية'],['schedule','🗓️ الجدول الزمني'],['partners','🤝 شركاء وبنوك'],['expenses','🧾 مصروفات عامة'],['zakat','🕌 الزكاة'],['reports','📊 التقارير'],['attach','📎 المرفقات'],
  /* v61.46: الاستيراد اتشال من الشريط ومدخله بقى جوّه الإعدادات — الشاشة زى ما هى */
- ['importScr','⬆️ استيراد البيانات',1],['usage','📊 سجل الاستخدام'],['settings','⚙️ الإعدادات']
+ ['importScr','⬆️ استيراد البيانات',1],['usage','📊 سجل الاستخدام'],['showroomAdm','🏙️ الشوروم'],['settings','⚙️ الإعدادات']
 ];
 const SESSION_KEY='aquaPearlERP_session';
 let CURRENT_USER=null;
@@ -5811,6 +5812,7 @@ function allowed(id){
   if(AP_CLIENT) return id==='customerFile';
   /* v61.20: الشريك لا يمر عبر nav أصلًا — شاشاته تُرسم مباشرة */
   if(typeof AP_PARTNER!=='undefined'&&AP_PARTNER) return false;
+  if(id==='showroomAdm') return isAdmin();   /* v62.27: داشبورد الشوروم — المدير صاحب السحابة بس */
   if(CURRENT_USER.admin)return true;
   if(id==='settings'||id==='usage')return false; // الإعدادات وسجل الاستخدام للمدير فقط
   /* v61.37: قاعدة العملاء وملف العميل للمدير وحده — الموظف لا يراهما إطلاقًا،
@@ -6831,7 +6833,7 @@ function nav(id,arg){
   $$('nav.tabs button').forEach(b=>b.classList.toggle('active',b.dataset.s===id));
   const r={dashboard:renderDashboard,unitView:()=>renderUnitView(arg),availEdit:renderAvailEdit,sales:()=>renderSales(arg),customers:renderCustomers,
     customerFile:()=>renderCustomerFile(arg),due:renderDue,collected:renderCollected,sold:renderSold,returnedScr:renderReturned,
-    wallets:renderWallets,news:renderNewsScr,reports:renderReports,attach:()=>renderAttachScreen(arg),importScr:renderImport,settings:renderSettings,partners:()=>renderPartnersPortal(arg),expenses:()=>renderExpenses(arg),zakat:renderZakat,cashflow:renderCashflow,schedule:renderSchedule,usage:renderUsage}[id];
+    wallets:renderWallets,news:renderNewsScr,reports:renderReports,attach:()=>renderAttachScreen(arg),importScr:renderImport,settings:renderSettings,partners:()=>renderPartnersPortal(arg),expenses:()=>renderExpenses(arg),zakat:renderZakat,cashflow:renderCashflow,schedule:renderSchedule,usage:renderUsage,showroomAdm:renderShowroomAdm}[id];
   r&&r();
   try{ apUseHit(id); }catch(e){}          /* v61.94: سجل الاستخدام */
   try{ apBarMount(); }catch(e){}          /* v61.54: الشريط والتلات نقط للموظف */
@@ -7506,7 +7508,7 @@ function renderSettings(){
     <label class="gray-note" style="display:block;margin-bottom:6px">البوابات المسموحة للمستخدم الجديد (الرئيسية متاحة دائمًا — الإعدادات للمدير فقط):</label>
     <div class="perm-list" id="nuPerms">
       <label><input type="checkbox" value="dashStats"> 📊 أرقام لوحة التحكم</label>
-      ${SCREENS.filter(([id])=>!['dashboard','settings','customers','wallets','news'].includes(id)).map(([id,lb])=>`<label><input type="checkbox" value="${id}"> ${lb}</label>`).join('')}
+      ${SCREENS.filter(([id])=>!['dashboard','settings','customers','wallets','news','showroomAdm'].includes(id)).map(([id,lb])=>`<label><input type="checkbox" value="${id}"> ${lb}</label>`).join('')}
       <span class="gray-note" style="flex:1 0 100%">👥 قاعدة العملاء للمدير وحده — مش بتتمنح لأى موظف.</span>
     </div></div>
     <h3 style="margin-top:14px">🔑 تغيير كلمة سر المدير</h3>
@@ -8655,7 +8657,7 @@ function editUser(id){
   if(!isAdmin()){toast('للمدير فقط 🔒','err');return;}
   const perms=u.perms||[];
   const opts=[['dashStats','📊 أرقام لوحة التحكم']]
-    .concat(SCREENS.filter(([k])=>!['dashboard','settings','customers','wallets','news'].includes(k)))
+    .concat(SCREENS.filter(([k])=>!['dashboard','settings','customers','wallets','news','showroomAdm'].includes(k)))
     .map(([k,lb])=>`<label><input type="checkbox" value="${k}" ${perms.includes(k)?'checked':''}> ${lb}</label>`).join('');
   const html=`<div class="grid g2" style="margin-bottom:10px">
       <div class="form-row"><label>👤 اسم المستخدم</label><input id="euName" value="${esc(u.name)}"></div>
@@ -13760,6 +13762,7 @@ const AP_GUIDE={
   ['❓ سؤال واحد دلوقتى','الأسئلة الستة اتقفلوا مؤقتًا وفضل «🤔 إنت مين؟» بس، لأنه هو اللى اتصوّرله فيديو. كل سؤال هيرجع يظهر أول ما يوصل فيديو إجابته — سطر واحد فى الكود وخلاص، والباقى مكتوب ومستنى جنبه. كده محدش بيدوس على سؤال ويلاقى رد فاضى.'],
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
+  ['🏙️ داشبورد الشوروم (للمدير)','تاب «🏙️ الشوروم» بيظهر للمدير بس: فوق حالة آخر نشر للوحدات وعددها وزرار «انشر دلوقتى» و«افتح الشوروم»، وتحت الشوروم نفسه فى وضع التظبيط — تختار العمارة والنموذج وتدوس على مكان الشقة على العمارة، فيتحفظ على السحابة على طول، وأى عميل يدوس «👁️ شوف الفيو» فى شاشة الوحدة يشوف المنظر من المكان الصح. اللى بيتحفظ إحداثيات بس، مفيهاش أى بيانات.'],
   ['🖥️ شاشة العرض (Showroom)','شاشة لمس لمكتب المبيعات على رابط /showroom/: الموقع كله 3D تلفّه وتقرّبه، دوسة على عمارة تفتح أدوارها والوحدات المتاحة بمساحتها وسعرها، ودوسة على وحدة تفتح البلان بتاعها. الأرقام بتتحدّث لوحدها من النظام بعد كل حفظ — والشاشة مابتشوفش غير الوحدات: لا عملاء ولا مدفوعات ولا سعر أى وحدة مباعة.'],
   ['🛟 تعديل أوفلاين مابقاش يضيع','كان فيه عطل خطير: رقم النسخة اللى الجهاز شغّال عليها بيبدأ من صفر كل مرة تفتح البرنامج، فأول ما النظام يلاقى أى نسخة على السحابة بيعتبرها أحدث وينزّلها فوق اللى على الجهاز. ولو كنت سجّلت حاجة والنت كان مقطوع، التعديل ده كان بيتمسح وقت الـrefresh من غير أى تحذير. من v62.22: كل حفظ بيترك علامة «لسه ماترفعش»، والعلامة مابتتشالش غير بعد رفع ناجح للسحابة، وبتظهر فى شارة أعلى الشاشة. ولما النت يرجع النظام بيرفع المعلّق لوحده — فى أول ثانية بعد الاتصال وكل دقيقة بعدها. ولو السحابة نزّلت نسخة أحدث والعلامة لسه موجودة، النظام بياخد <b>نسخة إنقاذ كاملة</b> من بيانات الجهاز قبل ما يدهسها، وبيطلّع شريط أحمر تحت فيه زرار «رجّع نسختى» وزرار تنزيلها ملف. ونسخ الإنقاذ (آخر عشرة) بتفضل متاحة فى الإعدادات تحت «مجلد حفظ النسخ». وفى v62.23 اتظبط الحارس عشان مايطلّعش إنذار كاذب: الحفظ اللى بيحصل أثناء الإقلاع أو أثناء التنزيل من السحابة مابقاش يترك علامة، والإنذار مابقاش يظهر غير لو محتوى النسختين مختلف فعلاً — بتتقارن بصمة عدد وقيم كل السجلات قبل أى تحذير.'],
   ['⏱️ تقرير مدد التأخير + تصليح حساباتها','مدد التأخير بتتحسب من تاريخ استحقاق كل قسط لحد ما يتسدّد، والمجموع بيتضاف لموعد التسليم وفقًا للبند العاشر. وكان فيها غلطتان: الأقساط اللى قيمتها صفر كانت بتتحسب تأخير — ودى بتتكرر فى الجداول ربع السنوية لأن الشهرين اللى بين كل دفعة بيتسجّلوا بصفر، فطلعت ٩,٥١٦ يوم وهمى فى ١١ عقد؛ والعميل اللى بيسدّد ٣ أقساط مع بعض كل ربع سنة كان كل شهر فيهم بيتحسب متأخر لوحده. من v62.21 القسط الصفرى مابيتحسبش، وفى ملف العميل فيه مفتاح «يسدد ٣ أقساط مع بعض كل ربع سنة» بيخلّى الاستحقاق على آخر شهر فى الربع. واتضاف تقرير «مدد التأخير في السداد» فى بوابة التقارير، بيعرض عمودين: «تراكمي» وهو مجموع أيام كل قسط على حدة — وده الرقم اللى فى ملف العميل والإيصالات — و«المدة الفعلية» وهى عدد الأيام اللى كان على العميل فيها قسط متأخر، والأقساط المتأخرة فى نفس الفترة بتتحسب مرة واحدة. الفرق بينهم كبير، فاللى هيتسند عليه فى تأجيل التسليم لازم يتحدد بوضوح.'],
@@ -14239,7 +14242,8 @@ const AP_STAFF_IC={
   wallets:['wallet','#c8a24b'],   news:['book','#1195b2'],      cashflow:['coins','#157a8c'],
   partners:['union','#2f5675'],   expenses:['card','#d8a257'],  zakat:['spa','#1e9e6a'],
   reports:['doc','#2f5675'],      attach:['doc','#4a5560'],     settings:['cog','#4a5560'],
-  usage:['book','#157a8c']        /* v61.94 */
+  usage:['book','#157a8c'],       /* v61.94 */
+  showroomAdm:['union','#1195b2']  /* v62.27 */
 };
 function apSvcPanelList(){
   if(typeof apPartnerMode==='function'&&apPartnerMode()&&typeof AP_PARTNER_MENU!=='undefined')
@@ -14646,6 +14650,42 @@ function apUseMins(sec){
 }
 function apUseRoleLb(r){
   return {client:'عميل',partner:'شريك',staff:'موظف',admin:'مدير'}[r]||'—';
+}
+/* ===================================================================
+   v62.27 — 🏙️ داشبورد الشوروم (المدير بس)
+   فوق: حالة النشر. تحت: الشوروم نفسه فى وضع التظبيط — المدير بيدوس على مكان
+   كل نموذج على العمارة، والمكان بيتحفظ على السحابة على طول فكل الشاشات تاخده.
+   =================================================================== */
+let AP_SR_MSG=false;
+function renderShowroomAdm(){
+  const box=$('#scr-showroomAdm'); if(!box) return;
+  if(!isAdmin()){ box.innerHTML='<h2 class="screen-title">🏙️ الشوروم</h2><p class="gray-note">الشاشة دى للمدير بس.</p>'; return; }
+  box.innerHTML='<h2 class="screen-title">🏙️ الشوروم</h2>'
+    +'<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px">'
+    +'<div id="srAdmInfo" class="gray-note">⏳ بيحمّل الحالة…</div>'
+    +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="apSrAdmPublish()">🔄 انشر الوحدات دلوقتى</button>'
+    +'<a class="btn" href="showroom/" target="_blank" rel="noopener">🖥️ افتح الشوروم</a></div></div>'
+    +'<p class="gray-note">لتظبيط الفيو: اختار العمارة والنموذج من اللوحة اللى على الشمال، وبعدين دوس على مكان الشقة على العمارة. كل تحديد بيتحفظ على السحابة على طول.</p>'
+    +'<iframe id="srAdmFrame" src="showroom/?setup=1" title="الشوروم — وضع التظبيط" style="width:100%;height:calc(100vh - 260px);min-height:520px;border:0;border-radius:14px;background:#0b1d2e"></iframe>';
+  apSrAdmInfo();
+  if(!AP_SR_MSG){ AP_SR_MSG=true;
+    window.addEventListener('message',function(e){
+      if(e.origin!==location.origin||!e.data||e.data.type!=='ap-view') return;
+      if(typeof window.apShowroomViewSet!=='function') return;
+      window.apShowroomViewSet(e.data.key,e.data.pt).then(function(){ apSrAdmInfo(); if(window.toast) toast(e.data.pt?'✔ اتحفظ مكان '+e.data.key.replace('|',' نموذج '):'↺ رجع أوتوماتيك','ok'); })
+        .catch(function(err){ if(window.toast) toast('تعذر الحفظ: '+(err&&err.message),'err'); });
+    }); }
+}
+async function apSrAdmInfo(){
+  const el=$('#srAdmInfo'); if(!el) return;
+  if(typeof window.apShowroomInfo!=='function'){ el.textContent='السحابة مش مهيأة على الجهاز ده'; return; }
+  try{ const i=await window.apShowroomInfo(); const d=i.at?new Date(i.at):null;
+    el.innerHTML='آخر نشر: <b>'+(d&&!isNaN(d)?d.toLocaleString('ar-EG'):'—')+'</b> · الوحدات: <b>'+i.units+'</b> (المتاح <b>'+i.avail+'</b>) · نماذج متظبّط مكانها: <b>'+i.views+'</b>';
+  }catch(e){ el.textContent='تعذرت القراءة: '+(e&&e.message); }
+}
+async function apSrAdmPublish(){
+  try{ await window.apShowroomPublishNow(); if(window.toast) toast('✔ اتنشرت الوحدات للشوروم','ok'); apSrAdmInfo(); }
+  catch(e){ if(window.toast) toast('تعذر النشر: '+(e&&e.message),'err'); }
 }
 function renderUsage(){
   const box=$('#scr-usage'); if(!box) return;
@@ -21811,11 +21851,28 @@ function apSetAttUrl(key,url){
       });
       const js = JSON.stringify(rows);
       if (js === apShowSig) return;
-      await rtdb.ref('showroom').set({ units: rows, at: new Date().toISOString(), ver: (window.APP_VER || '') });
+      /* v62.27: update مش set — عشان أماكن الفيو (showroom/views) ماتتمسحش مع كل نشر */
+      await rtdb.ref('showroom').update({ units: rows, at: new Date().toISOString(), ver: (window.APP_VER || '') });
       apShowSig = js;
     } catch (e) { console.warn('showroom publish', e && e.message); }
   }
   window.apPublishShowroom = apPublishShowroom;
+  /* v62.27 — داشبورد الشوروم: أماكن الشقق للفيو (إحداثيات بس، مفيهاش أى بيانات) */
+  window.apShowroomInfo = async function () {
+    if (!rtdb) throw new Error('السحابة مش مهيأة على الجهاز ده');
+    const v = (await rtdb.ref('showroom').get()).val() || {};
+    return { at: v.at || '', ver: v.ver || '', units: Array.isArray(v.units) ? v.units.length : 0,
+      avail: Array.isArray(v.units) ? v.units.filter(u => u && u.s === 'a').length : 0, views: v.views ? Object.keys(v.views).length : 0 };
+  };
+  window.apShowroomViewSet = async function (key, pt) {
+    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!/^[A-Za-z0-9]{2,8}\|[0-9]{1,3}$/.test(String(key || ''))) throw new Error('مفتاح غلط');
+    const ref = rtdb.ref('showroom/views/' + key);
+    if (pt == null) return ref.remove();
+    if (!Array.isArray(pt) || pt.length !== 2 || !isFinite(pt[0]) || !isFinite(pt[1])) throw new Error('مكان غلط');
+    return ref.set([Math.round(pt[0] * 100) / 100, Math.round(pt[1] * 100) / 100]);
+  };
+  window.apShowroomPublishNow = async function () { apShowSig = ''; await apPublishShowroom(); };
 
   /* ---------------- الرفع الأول ---------------- */
   window.apCloudSeed = async function () {
