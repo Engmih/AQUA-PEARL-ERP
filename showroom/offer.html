@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>عرض وحدة — Aqua Pearl City</title>
+<meta name="theme-color" content="#0b2a4a">
+<!-- Aqua Pearl — عرض وحدة (v1.31): الصفحة اللى بيفتحها الـQR من الشوروم.
+     نفس شكل «معاينة — صفحتان A4» فى النظام: بيانات الوحدة + التشطيب + الدفع، وبعدها المخطط.
+     بتقرا الوحدات المنشورة للشوروم بس (مفيهاش أى بيانات عملاء ولا حسابات)،
+     واللينك شايل اختيارات الحسبة بس (الباقة/كاش أو تقسيط/المقدم/السنين). -->
+<style>
+:root{--navy:#0b2a4a;--navy2:#123e63;--aqua:#1195b2;--aqua2:#19a7ce;--line:#dbe6ee;--ink:#15293b;--muted:#5b7186;--r:14px;--shadow:0 2px 10px rgba(11,42,74,.08)}
+*{box-sizing:border-box}
+html,body{margin:0;background:#dfe7ee;color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;-webkit-text-size-adjust:100%}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:var(--navy);color:#fff}
+.bar b{font-size:15px;flex:1 1 auto}
+.bar button{border:0;border-radius:10px;padding:9px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:#1e9e6a;color:#fff}
+.bar button.g{background:rgba(255,255,255,.14)}
+.bar button:disabled{opacity:.55}
+#wrap{padding:14px 0 30px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.sc{overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.18);background:#fff}
+.pg{background:#fff;position:relative;direction:rtl;font-size:14px}
+.pg.p{width:1000px;height:1414px}
+.pg.l{width:1414px;height:1000px}
+.pg .in{padding:30px 30px 20px}
+.pg .hdr{display:block;width:100%;height:auto;margin-bottom:12px}
+.msg{max-width:520px;margin:40px 16px;background:#fff;border-radius:14px;padding:22px;text-align:center;line-height:1.9;box-shadow:var(--shadow)}
+/* ===== نفس تنسيق «عرض وحدة» فى النظام ===== */
+h2.t{color:#0b2a4a;text-align:center;margin:2px 0 4px;font-size:22px}
+.dt{text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15.5px;color:var(--navy2);display:flex;align-items:center;gap:8px;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.field{display:flex;align-items:center;gap:9px;background:#fbfdfe;border:1px solid var(--line);border-radius:11px;padding:8px 11px;min-height:44px}
+.field .ic{font-size:17px;line-height:1}
+.field .lb{font-size:11.5px;color:var(--muted);display:block}
+.field .vl{font-weight:600;font-size:14px;color:var(--ink);word-break:break-word}
+.field .vl.money{color:var(--navy2)}
+.badge{margin-inline-start:auto;font-size:12px;font-weight:700;border-radius:999px;padding:3px 10px;background:#e3f6ee;color:#0f8f57}
+.gray-note{font-size:11.5px;color:var(--muted)}
+.plans-row{background:linear-gradient(135deg,var(--navy2),#0e5d80);border-radius:var(--r);padding:14px;color:#fff;margin-bottom:4px}
+.dp-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:13.5px}
+.dp-line .v{background:#fff;color:var(--navy);font-weight:700;border-radius:8px;padding:5px 14px}
+.plan-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.plan-card{background:rgba(255,255,255,.97);color:var(--ink);border-radius:12px;padding:10px 12px;border-top:4px solid var(--aqua2);position:relative}
+.plan-card.on{border-top-color:#c8a24b;box-shadow:0 0 0 3px #c8a24b inset}
+.plan-card .pick{position:absolute;top:-12px;left:10px;background:#c8a24b;color:#1b1405;font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px}
+.plan-card h4{margin:0 0 8px;color:var(--navy);font-size:14.5px;display:flex;justify-content:space-between}
+.plan-card .ln{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;border-bottom:1px dashed #e3ecf2}
+.plan-card .ln:last-child{border:none}
+.plan-card .ln b{color:var(--navy2)}
+.uvFinNote{background:#f6fbfd;border:1px solid #cfe3f1;border-radius:11px;padding:10px 13px;font-size:13px;line-height:1.9;color:#15405e;margin-bottom:10px}
+.uvFinNote .tag{display:inline-block;background:var(--navy);color:#fff;font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 9px;margin-bottom:6px}
+.uvFinTwo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.uvFinTwo .col{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}
+.uvFinTwo .col .h{background:var(--navy);color:#fff;font-weight:800;font-size:12.5px;padding:6px 11px}
+.uvFinTwo .col.opt .h{background:#5a7488}
+.uvFinTwo .col ol{margin:0;padding:8px 26px 10px;font-size:12.5px;line-height:1.85}
+.uvPkgPeek{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.uvPkgPeek .pk{border:1px solid var(--line);border-top:3px solid var(--aqua2);border-radius:10px;padding:7px 10px;background:#fff;text-align:center}
+.uvPkgPeek .pk .h{font-weight:900;font-size:12.5px;color:#0b304f}
+.uvPkgPeek .pk .p{font-weight:900;color:var(--aqua2);font-size:14px}
+.uvPkgPeek .pk .d{font-size:11px;color:#5a7488;line-height:1.5}
+table.uvFinTbl{width:100%;border-collapse:collapse;font-size:12.5px}
+table.uvFinTbl th{background:var(--navy);color:#fff;font-weight:800;padding:5px 7px;border:1px solid #2a4f72}
+table.uvFinTbl td{border:1px solid #cfdde8;padding:4px 7px;text-align:center;background:#fff}
+table.uvFinTbl td.it{font-weight:800;color:#0b304f;text-align:right;background:#f7fbff;width:24%}
+table.uvFinTbl td.md{font-weight:800;color:var(--aqua2);width:24%}
+.uvEq{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.uvSplit{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
+.uvSplit .s{flex:1 1 auto;border:1px solid #cfe3f1;border-radius:9px;padding:5px 9px;background:#f8fcfe;font-size:12px;font-weight:800;color:#15405e;text-align:center;min-width:120px}
+.uvSplit .s b{display:block;font-size:13.5px;color:#0b304f}
+.planImg{display:block;margin:0 auto;max-width:100%;object-fit:contain}
+.foot{position:absolute;bottom:14px;left:0;right:0;text-align:center;font-size:12px;color:#5a7488;direction:ltr}
+.plan-missing{padding:30px;text-align:center;color:var(--muted);background:#fbfdfe;border:1px dashed var(--line);border-radius:12px}
+/* ===== الطباعة: نفس شكل الكمبيوتر — صفحة بورتريه + صفحة لاندسكيب ===== */
+@page{size:A4 portrait;margin:0}
+@page land{size:A4 landscape;margin:0}
+@media print{
+  html,body{background:#fff}
+  .bar{display:none!important}
+  #wrap{padding:0;gap:0;display:block}
+  .sc{box-shadow:none;width:auto!important;height:auto!important;overflow:visible}
+  .sc>.pg{transform:none!important}
+  .pg.p{zoom:.7937;break-after:page}
+  .pg.l{zoom:.7937;page:land}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="bar" id="bar">
+  <b>📄 عرض وحدة — Aqua Pearl City</b>
+  <button id="bSave" disabled>📥 حفظ صور</button>
+  <button id="bPrint" class="g" disabled>🖨️ طباعة</button>
+</div>
+<div id="wrap"><div class="msg">جارى تحميل العرض…</div></div>
+
+<script src="data.js?v=1.18"></script>
+<script>
+(function(){
+const LIVE='https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app/showroom/units.json';
+const PLANS_URL='../plans.js?v=78273423';
+const H2C='https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+const DEP_PCT=7.5, RES_PCT=1;
+const FIN_SUPERVISION_TEXT='يتم التعاقد على اعمال التشطيب كاملة مع الشركة بنسبة اشراف 15% على قيمة الاعمال من خامات و مصنعيات طبقا لاختيار العميل و لا يجوز للعميل اسناد اعمال التشطيب للغير او لنفسه دون الشركة';
+/* نفس باقات النظام بالظبط (FIN_PKGS) */
+const FIN_PKGS={
+  classic:{name:'CLASSIC',ar:'كلاسيك',pm:6500,tag:'خامات فرز أول معتمدة بأداء اقتصادي متوازن',rows:[
+    ['أرضيات وحوائط مطبخ وحمام','سيراميك فرز أول 60×60 أرضيات و 30×60 حمامات ومطابخ','كليوباترا'],
+    ['الدهانات','3 أوجه معجون + 3 أوجه بطانة + وجه تشطيب','GLC'],
+    ['الأبواب الداخلية','HDF أو PVC','محلي فرز أول'],
+    ['الكهرباء','كابلات ولوحات وقواطع دون الأنظمة الذكية','كابلات سويدي وقواطع محلية'],
+    ['السباكة','مواسير UPVC و PPR وشاور بوكس رخام بدون زجاج','شريف أو بانينجر وسمارت'],
+    ['الأدوات الصحية','قواعد وأحواض وخلاطات','روكا وليسيكو أو ديورافيت خارجي'],
+    ['رخامة المطبخ','في حالة وجود مطبخ أمريكاني','جرانيت مصري'],
+    ['التكييفات','وحدات داخلية للتكييف المركزي وشفاطات مطابخ وحمامات','يتوافق مع التكييف المركزي'],
+    ['الإضاءة','سبوتات وبروفايل ليد','Philips / Signify أو مكافئ']]},
+  premium:{name:'PREMIUM',ar:'بريميوم',pm:8500,tag:'نقلة في الخامات والتفاصيل',rows:[
+    ['الأرضيات والحوائط','بورسلين للغرف والريسيبشن، وسيراميك أرضيات للحمامات والمطابخ، وسيراميك 30×60 حوائط','كليوباترا فرز أول أو إسباني'],
+    ['الدهانات','3 أوجه معجون + 3 أوجه بطانة + وجه تشطيب','Jotun'],
+    ['الأبواب الداخلية','WPVC','تركي أو إسباني أو محلي معتمد'],
+    ['الكهرباء','كابلات ولوحات وقواطع دون الأنظمة الذكية','كابلات سويدي وقواطع محلية'],
+    ['السباكة','مواسير UPVC و PPR وشاور بوكس رخام بدون زجاج','شريف أو بانينجر وسمارت'],
+    ['الأدوات الصحية','قواعد خارجية وأحواض وخلاطات','Ideal Standard اقتصادي'],
+    ['رخامة المطبخ','في حالة وجود مطبخ أمريكاني','جرانيت مصري'],
+    ['التكييفات','وحدات داخلية للتكييف المركزي وشفاطات مطابخ وحمامات','يتوافق مع التكييف المركزي'],
+    ['الإضاءة','سبوتات وبروفايل ليد','Philips / Signify أو مكافئ']]},
+  luxury:{name:'LUXURY SMART',ar:'لاكچري سمارت',pm:11000,tag:'أعلى فئة خامات + منظومة Smart Home ونظام صوت Multi-room',rows:[
+    ['الأرضيات والحوائط','أرضيات ريسيبشن بورسلين 120×120، وحوائط حمامات ومطبخ 30×60، وأرضيات المطبخ والحمام سيراميك 60×60','كليوباترا أو إسباني'],
+    ['أرضيات الغرف','HDF','تركي أو إيطالي أو ما يماثله'],
+    ['الدهانات','3 أوجه معجون + 3 أوجه بطانة + وجه تشطيب','Jotun'],
+    ['الأبواب الداخلية','WPVC','تركي أو إسباني أو محلي معتمد'],
+    ['الكهرباء','لوحات وقواطع وحمايات + دوائر Smart + شبكة','Schneider / Legrand'],
+    ['السباكة','مواسير UPVC و PPR وشاور بوكس كامل بالزجاج','شريف أو بانينجر وسمارت'],
+    ['الأدوات الصحية','قواعد دفن وأحواض وخلاطات','Ideal Standard فاخر'],
+    ['رخامة المطبخ','في حالة وجود مطبخ أمريكاني','أسود جلاكسي أو أبيض كرارة'],
+    ['التكييفات','وحدات داخلية للتكييف المركزي وشفاطات مطابخ وحمامات','يتوافق مع التكييف المركزي'],
+    ['الإضاءة','سبوتات وبروفايل ليد وتراكات ماجنيتيك','Philips / Signify أو مكافئ'],
+    ['Smart Home','تحكم إضاءة + IR + حساسات حركة وأبواب + Scenes + App','Shelly / Sonoff / Aqara حسب التصميم'],
+    ['نظام الصوت','Multi-room Audio للمناطق المحددة','Yamaha / Denon + سماعات حسب المخطط']]}
+};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN=n=>(n==null||isNaN(n))?'—':Number(n).toLocaleString('en-US',{maximumFractionDigits:0});
+const fmtM=n=>(n==null||isNaN(n))?'—':fmtN(n)+' ج.م';
+const floorName=f=>f===0?'أرضي':f===1?'أول':f==null?'—':'الدور '+f;
+const yName=y=>y===1?'سنة واحدة':y===2?'سنتان':y+' سنوات';
+const fld=(ic,lb,vl,cls)=>'<div class="field"><span class="ic">'+ic+'</span><div><span class="lb">'+lb+'</span><span class="vl '+(cls||'')+'">'+vl+'</span></div></div>';
+function instPlan(price,down,years){ const rem=Math.max(0,price-down), fp=down+rem*(1+0.15*years), m=years*12;
+  return {finalPrice:Math.round(fp),monthly:Math.round((fp-down)/m),months:m,remaining:Math.round(fp-down)}; }
+function splitHTML(fin,tot,monthly){ if(!fin||!tot) return ''; const mT=Math.round(monthly), mF=Math.round(monthly*(fin/tot)), mU=mT-mF;
+  return '<div class="uvSplit"><div class="s">قسط الشقة<b>'+fmtN(mU)+'</b></div><div class="s">قسط التشطيب<b>'+fmtN(mF)+'</b></div><div class="s" style="background:#eaf4fb;border-color:#9fc9e4">القسط الشهري<b>'+fmtN(mT)+'</b></div></div>'; }
+function floorType(f){ if(f===0)return'G'; if(f===1)return'F'; if(f===3)return'T3'; return'T'; }
+function matchPlan(u){   /* نفس مطابقة المخطط فى الشوروم والنظام */
+  if(u.m==null||u.f==null) return null; const MAP=window.SR_PLAN_MAP||[];
+  const fin=String(u.fin||'').includes('نصف')?'SF':'FF', ft=floorType(u.f), B=String(u.b).toUpperCase();
+  const c=MAP.filter(p=>p.pdf===fin&&p.b.toUpperCase()===B&&p.m===u.m); if(!c.length) return null; let pool=[];
+  if(ft==='G') pool=c.filter(p=>p.ft==='G');
+  else if(ft==='F'){ pool=c.filter(p=>p.ft==='F'); if(!pool.length&&!MAP.some(p=>p.pdf===fin&&p.b.toUpperCase()===B&&p.ft==='F')) pool=c.filter(p=>p.ft==='T'); }
+  else if(ft==='T3'){ pool=c.filter(p=>p.ft==='TH'); if(!pool.length) pool=c.filter(p=>p.ft==='T'); }
+  else pool=c.filter(p=>p.ft==='T');
+  if(!pool.length) return null; pool.sort((a,b)=>Math.abs(a.a-u.a)-Math.abs(b.a-u.a));
+  if(u.a&&Math.abs(pool[0].a-u.a)>15) return null; return pool[0];
+}
+const loadScript=src=>new Promise(res=>{ const s=document.createElement('script'); s.src=src; s.onload=()=>res(true); s.onerror=()=>res(false); document.head.appendChild(s); });
+function fail(t){ $('#wrap').innerHTML='<div class="msg">'+t+'</div>'; }
+
+const Q=new URLSearchParams(location.search);
+const code=String(Q.get('u')||''), k=String(Q.get('k')||'super'), mode=Q.get('m')==='i'?'inst':'cash';
+const yearsQ=Q.has('y')?Math.max(1,Math.min(10,parseInt(Q.get('y'),10)||4)):0;   /* من غير y (من معاينة النظام) = الأربع خطط من غير تحديد */
+let U=null, totals=null;
+
+async function main(){
+  const mm=code.match(/^([A-Za-z0-9]{1,8})-([A-Za-z0-9]{1,8})$/);
+  if(!mm) return fail('اللينك ده ناقص. امسح الـQR تانى من الشوروم.');
+  let units=null;
+  try{ const r=await fetch(LIVE,{cache:'no-store'}); units=await r.json(); }catch(e){}
+  if(!Array.isArray(units)) return fail('تعذّر تحميل بيانات الوحدة — اتأكد من الإنترنت وجرّب تانى.');
+  U=units.find(u=>u&&String(u.b).toUpperCase()===mm[1].toUpperCase()&&String(u.n)===mm[2]);
+  if(!U) return fail('الوحدة <b dir="ltr">'+esc(code)+'</b> مش موجودة فى بيانات المشروع.');
+  if(U.s!=='a'||!U.p) return fail('الوحدة <b dir="ltr">'+esc(code)+'</b> مبقتش متاحة للبيع دلوقتى.<br>كلّم مستشار المبيعات وهو يرشحلك وحدة شبهها.');
+  render();
+  $('#bSave').disabled=false; $('#bPrint').disabled=false;
+}
+
+function render(){
+  const u=U, full=/كامل/.test(String(u.fin||'')), p=(full&&FIN_PKGS[k])?FIN_PKGS[k]:null;
+  const area=Math.round(Number(u.a)||0), base=Math.round(Number(u.p)||0), fin=p?Math.round(area*p.pm):0, total=base+fin;
+  const uppm=Number(u.pm)>0?Math.round(Number(u.pm)):(area>0?Math.round(base/area):0), reserve=Math.round(total*RES_PCT/100);
+  const pc=u.n+'-'+String(u.b||'').toUpperCase();
+  const breakdown=fin?('<span class="gray-note" style="display:block">الوحدة '+fmtN(base)+' + التشطيب '+fmtN(fin)+'</span>'):'';
+  let h='<h2 class="t">عرض وحدة — '+esc(pc)+'</h2><div class="dt">تاريخ العرض '+new Date().toLocaleDateString('en-GB')+'</div>';
+  h+='<div class="card"><h3>🏢 بيانات الوحدة <span class="badge">متاحة</span></h3><div class="grid g4">'
+    +fld('🔢','رقم الوحدة',esc(u.n))+fld('🏗️','رقم العمارة',esc(u.b))+fld('📐','المساحة',fmtN(u.a)+' م²')+fld('🎨','التشطيب',esc(u.fin))
+    +fld('🌅','الإطلالة',esc(u.v)||'—')+fld('🏬','الدور',floorName(u.f))+fld('🧩','النموذج',u.m==null?'—':esc(u.m))+fld('ℹ️','حالة الوحدة','متاحة')
+    +'</div></div>';
+  if(!full){
+    h+='<div class="card" style="padding-bottom:4px"><div class="grid g2" style="margin-bottom:9px">'+fld('🏷️','سعر متر الوحدة',fmtN(uppm),'money')+fld('💵','سعر الوحدة',fmtN(base),'money')+'</div></div>';
+  }else{
+    let body='';
+    if(!p){
+      let peek=''; ['classic','premium','luxury'].forEach(x=>{ const q=FIN_PKGS[x]; peek+='<div class="pk"><div class="h">'+q.name+'</div><div class="p">'+fmtN(q.pm)+' ج/م²</div><div class="d">'+esc(q.tag)+'</div></div>'; });
+      body='<div class="grid g2" style="margin-bottom:9px">'+fld('🏷️','سعر متر الوحدة',fmtN(uppm),'money')+fld('📐','نسبة الإشراف','15٪ على قيمة الأعمال')+'</div>'
+        +'<div class="uvFinNote"><span class="tag">شروط التعاقد على أعمال التشطيب بنسبة إشراف</span><br>'+esc(FIN_SUPERVISION_TEXT)+'</div>'
+        +'<div class="uvFinTwo"><div class="col"><div class="h">نطاق أعمال تشطيب إجباري مع الشركة</div><ol>'
+        +'<li>أرضيات وحوائط بورسلين وسيراميك</li><li>أبواب الغرف والدهانات والعزل والأسقف المعلقة</li>'
+        +'<li>أعمال الكهرباء من تركيب أسلاك ومفاتيح ووحدات الإنارة للأسقف المعلقة</li>'
+        +'<li>أعمال السباكة من تأسيس صرف وتغذية وصرف تكييفات وتركيب الصحي والخلاطات</li>'
+        +'<li>توريد وتركيب وحدات التكييف المركزي الداخلية</li></ol></div>'
+        +'<div class="col opt"><div class="h">نطاق أعمال تشطيب اختياري مع الشركة</div><ol>'
+        +'<li>أعمال الديكورات</li><li>وحدات الإنارة الخارجية</li><li>وحدات المطابخ والأجهزة</li><li>الستائر والأثاث</li></ol></div></div>'
+        +'<div class="gray-note" style="margin-bottom:5px;font-weight:800">باقات التشطيب المتاحة كبديل</div><div class="uvPkgPeek">'+peek+'</div>';
+    }else{
+      body='<div class="grid g4" style="margin-bottom:9px">'+fld('🎨','الباقة المختارة',esc(p.name)+' ('+esc(p.ar)+')')+fld('📐','سعر متر التشطيب',fmtN(p.pm))
+        +fld('🏷️','سعر متر الوحدة',fmtN(uppm),'money')+fld('🧮','قيمة التشطيب','<span class="uvEq">'+fmtN(area)+' × '+fmtN(p.pm)+'</span>'+fmtN(fin),'money')+'</div>'
+        +'<table class="uvFinTbl"><thead><tr><th>البند</th><th>المواصفة</th><th>الموديل / السلسلة</th></tr></thead><tbody>'
+        +p.rows.map(r=>'<tr><td class="it">'+esc(r[0])+'</td><td>'+esc(r[1])+'</td><td class="md">'+esc(r[2])+'</td></tr>').join('')+'</tbody></table>';
+    }
+    h+='<div class="card"><h3>🎨 نظام التشطيب <span class="gray-note">(كاملة التشطيب بالتكييف المركزي)</span></h3>'
+      +'<div style="font-weight:800;margin-bottom:7px">'+(p?('نظام التشطيب: باقة '+esc(p.name)+' — '+fmtN(p.pm)+' ج/م²'):'نظام التشطيب: نسبة إشراف 15%')+'</div>'+body+'</div>';
+  }
+  h+='<div class="card"><h3>💳 بيانات الدفع</h3>';
+  if(mode==='cash'){
+    h+='<div class="grid g4">'+fld('💵',fin?'السعر النقدي شامل التشطيب':'السعر النقدي',fmtM(total)+breakdown,'money')
+      +fld('🧾','دفعة الحجز (1%)',fmtM(reserve)+'<span class="gray-note" style="display:block">تسترد خلال 10 أيام</span>','money')
+      +fld('🏦','وديعة الاستلام ('+DEP_PCT+'٪)',fmtM(Math.round(total*DEP_PCT/100)),'money')+fld('💳','طريقة الدفع','كاش')+'</div>';
+  }else{
+    let down=parseInt(Q.get('d'),10); if(!isFinite(down)||down<0) down=Math.round(total*0.5); down=Math.min(down,total);
+    let ys=[1,2,3,4]; if(yearsQ>4) ys=[yearsQ-3,yearsQ-2,yearsQ-1,yearsQ];
+    h+='<div class="grid g3" style="margin-bottom:12px">'+fld('💵',fin?'السعر الأساسي شامل التشطيب':'السعر الأساسي',fmtM(total)+breakdown,'money')
+      +fld('🧾','دفعة الحجز (1%)',fmtM(reserve)+'<span class="gray-note" style="display:block">تسترد خلال 10 أيام</span>','money')+fld('💳','طريقة الدفع','تقسيط')+'</div>'
+      +'<div class="plans-row"><div class="dp-line"><span>💰 المقدم:</span><span class="v">'+fmtN(down)+'</span>'+(yearsQ?'<span style="font-size:12px;opacity:.85">النظام المختار: '+yName(yearsQ)+'</span>':'')+'</div><div class="plan-cards">'
+      +ys.map(y=>{ const pl=instPlan(total,down,y), dep=Math.round(pl.finalPrice*DEP_PCT/100);
+        return '<div class="plan-card'+(y===yearsQ?' on':'')+'">'+(y===yearsQ?'<span class="pick">✔ النظام المختار</span>':'')+'<h4>'+yName(y)+' <span>🗓️</span></h4>'
+          +'<div class="ln"><span>💵 إجمالي السعر</span><b>'+fmtN(pl.finalPrice)+'</b></div><div class="ln"><span>📆 القسط الشهري</span><b>'+fmtN(pl.monthly)+'</b></div>'
+          +'<div class="ln"><span>🔢 عدد الأقساط</span><b>'+pl.months+'</b></div><div class="ln"><span>🏦 وديعة الاستلام ('+DEP_PCT+'٪)</span><b>'+fmtN(dep)+'</b></div>'
+          +'<div class="ln"><span>⏳ المتبقي</span><b>'+fmtN(pl.remaining)+'</b></div>'+splitHTML(fin,total,pl.monthly)+'</div>'; }).join('')
+      +'</div></div>';
+  }
+  h+='</div>';
+  const pm=matchPlan(u);
+  $('#wrap').innerHTML='<div class="sc"><div class="pg p" id="pg1"><div class="in" id="in1"><img class="hdr" src="offer_hdr.jpg" alt="">'+h+'</div></div></div>'
+    +'<div class="sc"><div class="pg l" id="pg2"><div class="in"><img class="hdr" src="offer_hdr.jpg" alt=""><div id="planBox" class="plan-missing">⏳ جارٍ تحميل المخطط…</div></div>'
+    +'<div class="foot">Aqua Pearl City  -  '+esc(pc)+'  -  '+fmtN(u.a)+' m2</div></div></div>';
+  document.title='عرض وحدة — '+pc;
+  const fit=()=>{ const in1=$('#in1'); in1.style.zoom=1; const avail=1414-10, hh=in1.scrollHeight; if(hh>avail) in1.style.zoom=(avail/hh).toFixed(4); layout(); };
+  $('#pg1 .hdr').onload=fit; fit();
+  if(!pm){ $('#planBox').innerHTML='🚫 البلان غير متاح لهذه الوحدة'; return; }
+  loadScript(PLANS_URL).then(()=>{
+    const src=window.PLAN_IMGS&&window.PLAN_IMGS[pm.pdf+'_'+pm.page];
+    if(!src){ $('#planBox').innerHTML='تعذّر تحميل المخطط — اتأكد من الإنترنت'; return; }
+    const img=new Image(); img.className='planImg'; img.alt='';
+    img.onload=()=>{ const box=$('#planBox'); box.className=''; box.innerHTML=''; img.style.maxHeight='760px'; box.appendChild(img); };
+    img.src=src;
+  });
+}
+/* الصفحات بمقاسها الحقيقى (زى الكمبيوتر) ومتصغّرة على قد الشاشة */
+function layout(){
+  const W=Math.min(document.documentElement.clientWidth-16, 1000);
+  document.querySelectorAll('.sc').forEach(sc=>{ const pg=sc.firstElementChild, w=pg.offsetWidth, h=pg.offsetHeight, s=Math.min(1,W/w);
+    sc.dataset.s=s; sc.style.width=(w*s)+'px'; sc.style.height=(h*s)+'px'; pg.style.transform='scale('+s+')'; pg.style.transformOrigin='top right'; });
+}
+addEventListener('resize',layout);
+
+$('#bPrint').onclick=()=>window.print();
+$('#bSave').onclick=async()=>{
+  const b=$('#bSave'); b.disabled=true; const old=b.textContent; b.textContent='⏳ بجهّز الصور…';
+  try{
+    if(!window.html2canvas&&!(await loadScript(H2C))) throw new Error('lib');
+    const files=[];
+    for(const [i,id] of [[1,'pg1'],[2,'pg2']]){
+      const src=document.getElementById(id), cl=src.cloneNode(true); cl.style.transform='none';
+      const host=document.createElement('div'); host.style.cssText='position:fixed;left:-20000px;top:0'; host.appendChild(cl); document.body.appendChild(host);
+      const cv=await html2canvas(cl,{scale:2,backgroundColor:'#ffffff',logging:false,useCORS:true,windowWidth:1500,windowHeight:1500});
+      host.remove();
+      const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.92));
+      files.push(new File([blob],code+'-'+i+'.jpg',{type:'image/jpeg'}));
+    }
+    if(navigator.canShare&&navigator.canShare({files})){ try{ await navigator.share({files,title:'عرض وحدة '+code}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+    files.forEach(f=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(f); a.download=f.name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},4000); });
+  }catch(e){ alert('تعذّر تجهيز الصور — جرّب «طباعة» واختار «حفظ PDF».'); }
+  finally{ b.disabled=false; b.textContent=old; }
+};
+main();
+})();
+</script>
+</body>
+</html>
