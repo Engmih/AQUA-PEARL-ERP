@@ -1204,6 +1204,20 @@ body.pvOn #mpFab{display:none!important}           /* v62.01 */
 .mpMsg.me{align-self:flex-end;background:linear-gradient(135deg,var(--navy2),var(--aqua));
   color:#fff;border-bottom-left-radius:5px}
 .mpHero{align-self:center;width:150px;max-width:62%;margin:2px 0 4px;opacity:.97}
+/* v62.29: مستر بيرل بقى بيفهم ويرد بذكاء — سجل الكلام + خانة سؤال + مايك */
+.mpLog{flex:0 1 auto;max-height:34%;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:6px;background:var(--card,#fff);border-top:1px solid var(--line)}
+.mpLog:empty{display:none}
+.mpM{max-width:88%;padding:8px 11px;border-radius:14px;font-size:13.5px;line-height:1.6;white-space:pre-wrap}
+.mpM.u{align-self:flex-start;background:#eef4f8;color:var(--navy2);border-bottom-right-radius:4px}
+.mpM.a{align-self:flex-end;background:linear-gradient(135deg,var(--navy2),var(--aqua));color:#fff;border-bottom-left-radius:4px}
+.mpM.a.wait{opacity:.75}
+.mpIn{flex:0 0 auto;display:flex;gap:6px;padding:9px 11px;border-top:1px solid var(--line);background:var(--card,#fff)}
+.mpIn input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 13px;font:inherit;font-size:14px;background:#f6f9fb;color:var(--ink,#111)}
+.mpIn button{width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:17px;background:var(--aqua);color:#fff;flex:0 0 auto}
+.mpIn button.rec{background:#d64545;animation:mpRec 1.1s infinite}
+@keyframes mpRec{0%,100%{box-shadow:0 0 0 0 rgba(214,69,69,.5)}50%{box-shadow:0 0 0 9px rgba(214,69,69,0)}}
+.mpIdle.talk{animation:mpTalk .5s ease-in-out infinite alternate}
+@keyframes mpTalk{from{transform:translateY(0) scale(1)}to{transform:translateY(-1.5%) scale(1.01)}}
 .mpQs{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:7px;padding:11px 13px;
   background:var(--card,#fff);border-top:1px solid var(--line)}
 .mpQ{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:#eef4f8;
@@ -2653,6 +2667,8 @@ if (!AP_NOSW && 'serviceWorker' in navigator && location.protocol.startsWith('ht
     <div class="mpNote" id="mpNote"></div>
   </div>
   <div class="mpQs" id="mpQs"></div>
+  <div class="mpLog" id="mpLog"></div>
+  <div class="mpIn"><input id="mpTxt" type="text" maxlength="400" placeholder="اسأل مستر بيرل عن أى حاجة…" autocomplete="off"><button type="button" id="mpMic" title="اتكلم" aria-label="اتكلم">🎤</button><button type="button" id="mpSend" title="ابعت" aria-label="ابعت">➤</button></div>
 </div>
 
 <div id="toast"></div>
@@ -5408,8 +5424,8 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.28';
-const APP_BUILD= '2026-12-04';
+const APP_VER  = 'v62.29';
+const APP_BUILD= '2026-12-05';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
    لحظة الفتح ثم يُصحَّح بعد تحميل البيانات. الآن مصدره واحد فقط. */
@@ -13762,6 +13778,8 @@ const AP_GUIDE={
   ['❓ سؤال واحد دلوقتى','الأسئلة الستة اتقفلوا مؤقتًا وفضل «🤔 إنت مين؟» بس، لأنه هو اللى اتصوّرله فيديو. كل سؤال هيرجع يظهر أول ما يوصل فيديو إجابته — سطر واحد فى الكود وخلاص، والباقى مكتوب ومستنى جنبه. كده محدش بيدوس على سؤال ويلاقى رد فاضى.'],
   ['📦 الفيديو مش جوّه ملف النظام','كل فيديو ملف لوحده فى مجلد media جنب التطبيق، مش مدمج فى index.html — عشان ملف النظام مايكبرش ويبقى تقيل على كل فتحة. وبيتخزّن على الجهاز فى مخزن مستقل عن رقم النسخة، يعنى بيتحمّل مرة واحدة بس: بعد كده بيشتغل من غير نت، ومابيتحملش تانى مع كل تحديث. والتطبيق بيبدأ يجيبه بهدوء أول ما تفتح الشات، فالدوسة بتشغّل على طول من غير استنى.'],
   ['🏢 بلانات الدور الأرضى لعمارة B04','الـPDF الجديد ضاف بلانات الدور الأرضى لعمارة B04 (نماذج ١ إلى ٥)، فاتضافت لجدول المطابقة ومعاها صورها. وعشان البلان يظهر لازم خانة «النموذج» فى الوحدة تكون متملية — الوحدة اللى خانتها فاضية النظام مش هيعرف يدوّرلها على مخطط. فى وحدات الأرضى الترقيم بيقول النموذج: 01 نموذج ١، 02 نموذج ٢، وهكذا. ملحوظة مهمة: الـPDF الجديد مش زيادة على القديم — فيه بلانات كانت موجودة واتشالت منه. فاللى اتعمل إن الجديد اتضاف والقديم مااتلمسش، عشان مفيش وحدة شغّالة تقف. اتفحصت كل وحدة فى القاعدة قبل وبعد: ١٨٩ وحدة كانت لاقية بلان بقت ١٩١، وولا وحدة واحدة باظت.'],
+  ['🤖 مستر بيرل الذكى (فى التطبيق)','دوس على أيقونة مستر بيرل واسأله بالكتابة أو بالمايك 🎤 عن أى حاجة فى المشروع ومميزاته وخدماته، فيرد بالعامية مكتوب وبصوته. «إنت مين؟» بيرد عليها بالفيديو. العميل يقدر يسأله عن حسابه («قسطى الجاى إمتى؟» «فاضلى كام؟» «دفعت كام؟») والرد بيتحسب على جهازه — بيانات العميل مابتتبعتش لأى خدمة. معلوماته من فيلم المشروع ومن «أماكن مستر بيرل» و«❓ أسئلة وإجابات مستر بيرل» فى داشبورد الشوروم، ومابيخترعش أرقام ولا مواعيد.'],
+  ['❓ أسئلة وإجابات مستر بيرل','من تاب «🏙️ الشوروم»: «➕ سؤال جديد» ← اكتب السؤال ← قول الإجابة بكلامك 🎤 ← «✨ صيغها» ← راجع ← «💾 حفظ». مستر بيرل فى التطبيق وفى الشوروم بيعتمد عليها فى ردوده.'],
   ['📍 أماكن مستر بيرل','من داشبورد الشوروم ← «📍 أماكن مستر بيرل»: «➕ مكان جديد» ← دوس على المكان على الموقع ← اكتب اسمه ← دوس 🎤 واشرحه بكلامك ← «✨ صيغها» فيعيد كتابته بالعامية بأسلوب موظف مبيعات (من غير ما يزوّد أى معلومة) ← راجع وعدّل ← «🔊 اسمعها» ← «💾 حفظ». لما عميل يسأل عن المكان (مثلاً «فين حمام الأطفال؟» أو «وريني حمامات السباحة») مستر بيرل يطير للمكان ويشاور عليه ويقول الصياغة. ✏️ للتعديل و🗑️ للمسح.'],
   ['🏙️ داشبورد الشوروم (للمدير)','تاب «🏙️ الشوروم» بيظهر للمدير بس: فوق حالة آخر نشر للوحدات وعددها وزرار «انشر دلوقتى» و«افتح الشوروم»، وتحت الشوروم نفسه فى وضع التظبيط — تختار العمارة والنموذج وتدوس على مكان الشقة على العمارة، فيتحفظ على السحابة على طول، وأى عميل يدوس «👁️ شوف الفيو» فى شاشة الوحدة يشوف المنظر من المكان الصح. اللى بيتحفظ إحداثيات بس، مفيهاش أى بيانات.'],
   ['🖥️ شاشة العرض (Showroom)','شاشة لمس لمكتب المبيعات على رابط /showroom/: الموقع كله 3D تلفّه وتقرّبه، دوسة على عمارة تفتح أدوارها والوحدات المتاحة بمساحتها وسعرها، ودوسة على وحدة تفتح البلان بتاعها. الأرقام بتتحدّث لوحدها من النظام بعد كل حفظ — والشاشة مابتشوفش غير الوحدات: لا عملاء ولا مدفوعات ولا سعر أى وحدة مباعة.'],
@@ -14667,8 +14685,9 @@ function renderShowroomAdm(){
     +'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="apSrAdmPublish()">🔄 انشر الوحدات دلوقتى</button>'
     +'<a class="btn" href="showroom/" target="_blank" rel="noopener">🖥️ افتح الشوروم</a></div></div>'
     +'<p class="gray-note">من اللوحة اللى على الشمال: <b>🏠 أماكن الشقق</b> — اختار العمارة والنموذج ودوس على مكان الشقة. <b>📍 أماكن مستر بيرل</b> — علّم أى مكان (حمام سباحة، كافيه…) واشرحه بصوتك، ودوس «✨ صيغها» فمستر بيرل يصيغه بالعامية ويقوله للعميل لما يسأل. كله بيتحفظ على السحابة على طول.</p>'
+    +'<div class="card" id="srFaq" style="margin-bottom:10px"></div>'
     +'<iframe id="srAdmFrame" src="showroom/?setup=1" title="الشوروم — وضع التظبيط" style="width:100%;height:calc(100vh - 260px);min-height:520px;border:0;border-radius:14px;background:#0b1d2e"></iframe>';
-  apSrAdmInfo();
+  apSrAdmInfo(); apFaqRender();
   if(!AP_SR_MSG){ AP_SR_MSG=true;
     window.addEventListener('message',function(e){
       if(e.origin!==location.origin||!e.data) return;
@@ -14682,11 +14701,56 @@ function renderShowroomAdm(){
         .catch(function(err){ if(window.toast) toast('تعذر الحفظ: '+(err&&err.message),'err'); });
     }); }
 }
+/* v62.29 — ❓ أسئلة وإجابات مستر بيرل: المدير بيكتب أو بيقول الإجابة بكلامه، ومستر بيرل بيصيغها */
+let AP_FAQ=null, AP_FAQ_ED=null, AP_FAQ_REC=null;
+async function apFaqRender(){
+  const box=$('#srFaq'); if(!box) return;
+  if(AP_FAQ==null){ box.innerHTML='<h3>❓ أسئلة وإجابات مستر بيرل</h3><p class="gray-note">⏳ بيحمّل…</p>';
+    try{ AP_FAQ=await window.apShowroomFaqList(); }catch(e){ box.innerHTML='<h3>❓ أسئلة وإجابات مستر بيرل</h3><p class="gray-note">تعذرت القراءة: '+esc(e&&e.message)+'</p>'; return; } }
+  const L=Object.entries(AP_FAQ);
+  let h='<h3>❓ أسئلة وإجابات مستر بيرل</h3><p class="gray-note">معلومات عن خدمات المشروع (الأتوبيس، الاستهلاكات، المول…) — مستر بيرل فى التطبيق وفى الشوروم بيستخدمها فى ردوده، ومش بيخترع غيرها.</p>';
+  if(!AP_FAQ_ED){
+    h+=L.length?L.map(([id,f])=>'<div style="display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:8px 0"><div style="flex:1"><b>'+esc(f.q)+'</b><div class="gray-note" style="margin-top:3px">'+esc(f.a)+'</div></div><button class="btn" onclick="apFaqEdit(\''+id+'\')">✏️</button><button class="btn" onclick="apFaqDel(\''+id+'\')">🗑️</button></div>').join(''):'<p class="gray-note">لسه مفيش أسئلة.</p>';
+    h+='<button class="btn aqua" onclick="apFaqEdit()">➕ سؤال جديد</button>';
+  }else{
+    const e=AP_FAQ_ED;
+    h+='<label>السؤال (زى ما العميل ممكن يسأله)</label><input id="fqQ" maxlength="200" value="'+esc(e.q||'')+'" placeholder="مثلاً: فيه أتوبيس للمشروع؟">'
+      +'<label style="margin-top:8px;display:block">الإجابة بكلامك</label><textarea id="fqRaw" rows="3" maxlength="1500" placeholder="دوس 🎤 واتكلم، أو اكتب">'+esc(e.raw||'')+'</textarea>'
+      +'<div style="display:flex;gap:6px;margin:6px 0"><button class="btn" id="fqMic" onclick="apFaqMic()">🎤 اتكلم</button><button class="btn" onclick="apFaqAI()">✨ صيغها</button></div>'
+      +'<label>اللى مستر بيرل هيقوله (تقدر تعدّله)</label><textarea id="fqA" rows="3" maxlength="900">'+esc(e.a||'')+'</textarea>'
+      +'<div class="gray-note" id="fqMsg"></div>'
+      +'<div style="display:flex;gap:6px;margin-top:6px"><button class="btn green" onclick="apFaqSave()">💾 حفظ</button><button class="btn" onclick="apFaqCancel()">✖ رجوع</button></div>';
+  }
+  box.innerHTML=h;
+}
+function apFaqKeep(){ const e=AP_FAQ_ED; if(!e) return; const g=id=>{ const x=$('#'+id); return x?x.value.trim():''; }; e.q=g('fqQ'); e.raw=g('fqRaw'); e.a=g('fqA'); }
+function apFaqEdit(id){ AP_FAQ_ED=id?Object.assign({id},AP_FAQ[id]):{id:'q'+Date.now().toString(36),q:'',raw:'',a:''}; apFaqRender(); }
+function apFaqCancel(){ apFaqMicStop(); AP_FAQ_ED=null; apFaqRender(); }
+async function apFaqDel(id){ const f=AP_FAQ[id]; if(!f||!confirm('امسح السؤال «'+f.q+'»؟')) return;
+  try{ await window.apShowroomFaqSet(id,null); delete AP_FAQ[id]; toast('🗑️ اتمسح','ok'); apFaqRender(); }catch(e){ toast('تعذر المسح: '+(e&&e.message),'err'); } }
+async function apFaqAI(){ apFaqKeep(); const e=AP_FAQ_ED, m=$('#fqMsg'); if(!e.raw){ m.textContent='اكتب أو قول الإجابة بكلامك الأول.'; return; }
+  m.textContent='✨ بيصيغ…';
+  try{ const r=await fetch('./pearl',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'rewrite',name:e.q,text:e.raw})}); const j=await r.json(); if(!r.ok||!j.answer) throw new Error(j.error||r.status);
+    e.a=String(j.answer).trim(); const a=$('#fqA'); if(a) a.value=e.a; m.textContent='✔ راجع الصياغة وعدّل لو حبيت، وبعدين احفظ.'; }
+  catch(x){ m.textContent='تعذرت الصياغة ('+(x&&x.message)+') — تقدر تكتبها بإيدك.'; } }
+async function apFaqSave(){ apFaqKeep(); apFaqMicStop(); const e=AP_FAQ_ED, m=$('#fqMsg');
+  if(!e.q||!e.a){ m.textContent='اكتب السؤال والإجابة اللى هيقولها.'; return; }
+  try{ await window.apShowroomFaqSet(e.id,e); AP_FAQ[e.id]={q:e.q,a:e.a,raw:e.raw}; AP_FAQ_ED=null; toast('✔ اتحفظ السؤال','ok'); apFaqRender(); apSrAdmInfo(); }
+  catch(x){ m.textContent='تعذر الحفظ: '+(x&&x.message); } }
+function apFaqMicStop(){ if(AP_FAQ_REC){ try{ AP_FAQ_REC.stop(); }catch(e){} AP_FAQ_REC=null; } const b=$('#fqMic'); if(b) b.textContent='🎤 اتكلم'; }
+function apFaqMic(){
+  if(AP_FAQ_REC) return apFaqMicStop();
+  const R=window.SpeechRecognition||window.webkitSpeechRecognition; if(!R){ toast('الجهاز ده مش بيدعم الكلام — اكتب','err'); return; }
+  apFaqKeep(); const ta=$('#fqRaw'), base=ta.value.trim(); const rec=new R(); AP_FAQ_REC=rec; rec.lang='ar-EG'; rec.continuous=true; rec.interimResults=true;
+  rec.onresult=e=>{ let s=''; for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript+' '; ta.value=(base?base+' ':'')+s.trim(); AP_FAQ_ED.raw=ta.value; };
+  rec.onend=()=>{ AP_FAQ_REC=null; const b=$('#fqMic'); if(b) b.textContent='🎤 اتكلم'; };
+  try{ rec.start(); $('#fqMic').textContent='⏹ وقّف'; }catch(e){ AP_FAQ_REC=null; }
+}
 async function apSrAdmInfo(){
   const el=$('#srAdmInfo'); if(!el) return;
   if(typeof window.apShowroomInfo!=='function'){ el.textContent='السحابة مش مهيأة على الجهاز ده'; return; }
   try{ const i=await window.apShowroomInfo(); const d=i.at?new Date(i.at):null;
-    el.innerHTML='آخر نشر: <b>'+(d&&!isNaN(d)?d.toLocaleString('ar-EG'):'—')+'</b> · الوحدات: <b>'+i.units+'</b> (المتاح <b>'+i.avail+'</b>) · نماذج متظبّط مكانها: <b>'+i.views+'</b> · أماكن مستر بيرل: <b>'+(i.places||0)+'</b>';
+    el.innerHTML='آخر نشر: <b>'+(d&&!isNaN(d)?d.toLocaleString('ar-EG'):'—')+'</b> · الوحدات: <b>'+i.units+'</b> (المتاح <b>'+i.avail+'</b>) · نماذج متظبّط مكانها: <b>'+i.views+'</b> · أماكن مستر بيرل: <b>'+(i.places||0)+'</b> · أسئلة وإجابات: <b>'+(i.faq||0)+'</b>';
   }catch(e){ el.textContent='تعذرت القراءة: '+(e&&e.message); }
 }
 async function apSrAdmPublish(){
@@ -15104,8 +15168,15 @@ function mpOpen(){
       btn.onclick=function(){ mpAsk(i); };
       qs.appendChild(btn);
     });
+    /* v62.29: أزرار سريعة — بيرد عليها بذكاء */
+    MP_QUICK().forEach(function(q){
+      const btn=document.createElement('button');
+      btn.type='button'; btn.className='mpQ'; btn.textContent=q[0];
+      btn.onclick=function(){ mpChat(q[1]); };
+      qs.appendChild(btn);
+    });
   }
-  mpPrefetch();
+  mpPrefetch(); mpBindChat(); mpKBLoad();
   b.classList.add('open'); p.classList.add('open');
   try{ localStorage.setItem(MP_SEEN,'1'); }catch(e){}
 }
@@ -15118,8 +15189,116 @@ function mpClose(){
   if(f) f.classList.remove('quiet');
   /* v62.06: الفيديو بيقف مع قفل الشات — عشان ماحدش يسمع صوت من ورا شاشة مقفولة */
   try{ const v=document.getElementById('mpVid'); if(v) v.pause(); }catch(e){}
+  mpStopVoice();
 }
 function mpToggle(){ MP_OPEN?mpClose():mpOpen(); }
+/* ===================================================================
+   v62.29 — مستر بيرل الذكى
+   • «إنت مين؟» → الفيديو المتسجل (بحركة الشفايف) زى ما هو.
+   • أسئلة حساب العميل («قسطى الجاى إمتى؟» «فاضلى كام؟») → بتتحسب هنا
+     على الجهاز من بياناته — ولا حرف منها بيخرج لأى خدمة.
+   • أى سؤال تانى عن المشروع ومميزاته وخدماته → المخ (/pearl) ومعاه
+     معلومات الإدارة بس (أماكن مستر بيرل + الأسئلة والإجابات من داشبورد
+     الشوروم). مفيش أى بيانات عملاء أو حسابات بتتبعت.
+   • الرد بيتكتب ويتقال بنفس صوت مستر بيرل (/pearl-tts).
+   =================================================================== */
+let MP_KB='', MP_KB_AT=0, MP_HIST=[], MP_AUDIO=null, MP_REC=null, MP_BUSY=false;
+function MP_QUICK(){
+  const L=[['🏊 فيه إيه فى المشروع؟','إيه أهم مميزات وخدمات المشروع؟']];
+  if(AP_CLIENT) L.unshift(['📅 قسطى الجاى','قسطى الجاى إمتى؟'],['💰 فاضلى كام؟','فاضلى كام؟']);
+  return L;
+}
+async function mpKBLoad(){
+  if(Date.now()-MP_KB_AT<10*60*1000&&MP_KB) return;
+  try{ if(typeof window.apShowroomKB==='function'){ MP_KB=await window.apShowroomKB(); MP_KB_AT=Date.now(); } }catch(e){}
+}
+function mpBindChat(){
+  const t=document.getElementById('mpTxt'), s=document.getElementById('mpSend'), m=document.getElementById('mpMic');
+  if(!t||t.__apBound) return; t.__apBound=true;
+  const go=()=>{ const q=t.value.trim(); if(!q) return; t.value=''; mpChat(q); };
+  s.onclick=go; t.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
+  m.onclick=mpMicToggle;
+}
+function mpLog(role,text,wait){
+  const L=document.getElementById('mpLog'); if(!L) return null;
+  const d=document.createElement('div'); d.className='mpM '+role+(wait?' wait':''); d.textContent=text; L.appendChild(d); L.scrollTop=L.scrollHeight; return d;
+}
+const mpN=s=>String(s||'').replace(/[ً-ْـ]/g,'').replace(/[إأآا]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).toLowerCase();
+function mpMoney(n){ n=Math.round(Number(n)||0); return fmtN(n)+' جنيه'; }
+/* أسئلة الحساب — بتتحسب هنا بس */
+function mpAccount(q){
+  if(!AP_CLIENT) return null;
+  const t=' '+mpN(q)+' ';
+  const isAcc=/قسطي|اقساطي|قسط الجاي|القسط الجاي|القسط اللي جاي|ميعاد القسط|فاضلي|باقي عليا|متبقي عليا|المتبقي|دفعت كام|مدفوعاتي|اخر دفعه|متاخر|عليا كام|حسابي|عقدي|رقم العقد|شقتي|وحدتي/.test(t);
+  if(!isAcc) return null;
+  let s=null; try{ s=saleById(cfSaleId); }catch(e){}
+  if(!s) return 'مش لاقى بيانات عقدك على الجهاز ده دلوقتى — افتح «ملفى» وجرّب تانى.';
+  const out=[];
+  try{
+    const a=apClientAlerts(s);
+    if(/قسط|ميعاد|متاخر|الجاي/.test(t)){
+      if(s.mode==='cash') out.push('عقدك كاش، فمفيش أقساط.');
+      else{
+        if(a.late.length){ const sum=a.late.reduce((x,i)=>x+Math.max(0,Number(i.amount||0)-Number(i.paid||0)),0); out.push('عندك '+fmtN(a.late.length)+' قسط متأخر بإجمالى '+mpMoney(sum)+'.'); }
+        if(a.next) out.push('أقرب قسط مستحق رقم '+a.next.no+' يوم '+fmtD(a.next.due)+' بـ '+mpMoney(a.next.amount)+'.');
+        else if(!a.late.length) out.push('مفيش أقساط مستحقة عليك دلوقتى — كله متسدد 👌');
+      }
+    }
+    if(/فاضلي|باقي|متبقي|عليا كام|المتبقي/.test(t)) out.push('المتبقى عليك '+mpMoney(saleRemaining(s))+' من إجمالى '+mpMoney(s.finalPrice)+'.');
+    if(/دفعت|مدفوعات|اخر دفعه/.test(t)){ const paid=Number(s.down||0)+collectedOf(s.id); const ps=paymentsOf(s.id); const last=ps.length?ps[ps.length-1]:null;
+      out.push('إجمالى اللى دفعته '+mpMoney(paid)+(last?'، وآخر دفعة '+mpMoney(last.amount)+' يوم '+fmtD(last.date):'')+'.'); }
+    if(/عقد|رقم العقد|شقتي|وحدتي/.test(t)){ const u=unitById(s.unitId)||{}; out.push('عقدك رقم '+(s.contractNo||'—')+(u.building?' للوحدة '+u.building+'-'+u.unitNo:'')+'.'); }
+    if(!out.length) out.push('المتبقى عليك '+mpMoney(saleRemaining(s))+(a.next?'، وأقرب قسط يوم '+fmtD(a.next.due)+' بـ '+mpMoney(a.next.amount):'')+'.');
+  }catch(e){ return 'مقدرتش أحسبها دلوقتى — تقدر تشوف التفاصيل فى «ملفى».'; }
+  return out.join(' ');
+}
+async function mpChat(q){
+  q=String(q||'').trim(); if(!q||MP_BUSY) return;
+  mpStopVoice(); mpLog('u',q);
+  const t=mpN(q);
+  if(/انت مين|مين انت|اسمك ايه|عرفني بنفسك|انت ايه/.test(t)&&MP_QA[0]){ mpAsk(0); return; }
+  const acc=mpAccount(q);
+  if(acc){ mpLog('a',acc); mpSpeak(acc); MP_HIST.push({r:'u',t:q},{r:'a',t:acc}); return; }
+  MP_BUSY=true; const w=mpLog('a','بفكّر…',true);
+  try{
+    await mpKBLoad();
+    const r=await fetch('./pearl',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({mode:'chat',q,kb:MP_KB,hist:MP_HIST.slice(-6)})});
+    const j=await r.json().catch(()=>({})); if(!r.ok||!j.answer) throw new Error(j.error||r.status);
+    const a=String(j.answer).trim(); if(w){ w.textContent=a; w.classList.remove('wait'); }
+    MP_HIST.push({r:'u',t:q},{r:'a',t:a}); if(MP_HIST.length>12) MP_HIST=MP_HIST.slice(-12);
+    mpSpeak(a);
+  }catch(e){
+    const a=(navigator.onLine===false)?'محتاج إنترنت عشان أرد على السؤال ده.':'معلش، مقدرتش أرد دلوقتى — جرّب تانى كمان شوية، أو كلّم خدمة العملاء.';
+    if(w){ w.textContent=a; w.classList.remove('wait'); }
+  }finally{ MP_BUSY=false; }
+}
+function mpStopVoice(){ try{ if(MP_AUDIO){ MP_AUDIO.pause(); MP_AUDIO=null; } }catch(e){} const i=document.getElementById('mpIdle'); if(i) i.classList.remove('talk'); }
+async function mpSpeak(text){
+  mpStopVoice(); if(!MP_OPEN) return;
+  try{ const v=document.getElementById('mpVid'); if(v&&!v.paused) v.pause(); if(v) v.classList.remove('on'); const i0=document.getElementById('mpIdle'); if(i0) i0.classList.remove('off'); }catch(e){}
+  try{
+    const r=await fetch('./pearl-tts',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({text:text.replace(/B0?(\d+)/g,'بى $1')})});
+    if(!r.ok) return; const b=await r.blob(); if(!b||!b.size||!MP_OPEN) return;
+    const a=new Audio(URL.createObjectURL(b)); MP_AUDIO=a; const i=document.getElementById('mpIdle');
+    a.onplay=()=>{ if(i) i.classList.add('talk'); }; a.onended=a.onpause=()=>{ if(i) i.classList.remove('talk'); };
+    await a.play();
+  }catch(e){}
+}
+function mpMicToggle(){
+  const m=document.getElementById('mpMic'); const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(MP_REC){ try{ MP_REC.stop(); }catch(e){} return; }
+  if(!R){ toast('الجهاز ده مش بيدعم الكلام — اكتب سؤالك','err'); return; }
+  mpStopVoice();
+  const rec=new R(); MP_REC=rec; rec.lang='ar-EG'; rec.continuous=true; rec.interimResults=true;
+  const t=document.getElementById('mpTxt'); let fin='', silT=null;
+  const arm=()=>{ clearTimeout(silT); silT=setTimeout(()=>{ try{ rec.stop(); }catch(e){} },1900); };
+  rec.onstart=()=>{ m.classList.add('rec'); t.placeholder='سامعك… اتكلم'; clearTimeout(silT); silT=setTimeout(()=>{ try{ rec.stop(); }catch(e){} },9000); };
+  rec.onresult=e=>{ let s=''; for(let i=0;i<e.results.length;i++) s+=e.results[i][0].transcript+' '; fin=s.trim(); t.value=fin; arm(); };
+  rec.onerror=e=>{ if(e.error==='not-allowed') toast('محتاج إذن الميكروفون','err'); };
+  rec.onend=()=>{ clearTimeout(silT); MP_REC=null; m.classList.remove('rec'); t.placeholder='اسأل مستر بيرل عن أى حاجة…'; if(fin){ t.value=''; mpChat(fin); } };
+  try{ rec.start(); }catch(e){ MP_REC=null; }
+}
+
 document.addEventListener('DOMContentLoaded',function(){
   const b=document.getElementById('mpBack');
   if(b) b.addEventListener('click',mpClose);
@@ -21868,7 +22047,7 @@ function apSetAttUrl(key,url){
     if (!rtdb) throw new Error('السحابة مش مهيأة على الجهاز ده');
     const v = (await rtdb.ref('showroom').get()).val() || {};
     return { at: v.at || '', ver: v.ver || '', units: Array.isArray(v.units) ? v.units.length : 0,
-      avail: Array.isArray(v.units) ? v.units.filter(u => u && u.s === 'a').length : 0, views: v.views ? Object.keys(v.views).length : 0, places: v.places ? Object.keys(v.places).length : 0 };
+      avail: Array.isArray(v.units) ? v.units.filter(u => u && u.s === 'a').length : 0, views: v.views ? Object.keys(v.views).length : 0, places: v.places ? Object.keys(v.places).length : 0, faq: v.faq ? Object.keys(v.faq).length : 0 };
   };
   window.apShowroomViewSet = async function (key, pt) {
     if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
@@ -21887,6 +22066,25 @@ function apSetAttUrl(key,url){
     const num = v => (isFinite(v) ? Math.round(Number(v) * 100) / 100 : NaN);
     const o = { n: String(d.n || '').trim().slice(0, 60), t: String(d.t || '').trim().slice(0, 900), raw: String(d.raw || '').trim().slice(0, 1500), x: num(d.x), y: num(d.y || 0), z: num(d.z) };
     if (!o.n || !o.t || !isFinite(o.x) || !isFinite(o.z) || !isFinite(o.y)) throw new Error('بيانات المكان ناقصة');
+    return ref.set(o);
+  };
+  /* v62.29 — معلومات الإدارة لمستر بيرل (أماكن + أسئلة وإجابات) — عامة، مفيهاش بيانات عملاء */
+  window.apShowroomKB = async function () {
+    if (!rtdb) return '';
+    const [pl, fq] = await Promise.all([rtdb.ref('showroom/places').get(), rtdb.ref('showroom/faq').get()]);
+    const P = pl.val() || {}, F = fq.val() || {}, L = [];
+    Object.values(F).forEach(f => { if (f && f.q && f.a) L.push('س: ' + f.q + ' — ج: ' + f.a); });
+    Object.values(P).forEach(p => { if (p && p.n && p.t) L.push('مكان «' + p.n + '»: ' + p.t); });
+    return L.join('\n').slice(0, 8000);
+  };
+  window.apShowroomFaqList = async function () { if (!rtdb) throw new Error('السحابة مش مهيأة'); return (await rtdb.ref('showroom/faq').get()).val() || {}; };
+  window.apShowroomFaqSet = async function (id, d) {
+    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!/^q[0-9a-z]{4,16}$/.test(String(id || ''))) throw new Error('رقم سؤال غلط');
+    const ref = rtdb.ref('showroom/faq/' + id);
+    if (d == null) return ref.remove();
+    const o = { q: String(d.q || '').trim().slice(0, 200), a: String(d.a || '').trim().slice(0, 900), raw: String(d.raw || '').trim().slice(0, 1500) };
+    if (!o.q || !o.a) throw new Error('السؤال والإجابة مطلوبين');
     return ref.set(o);
   };
   window.apShowroomPublishNow = async function () { apShowSig = ''; await apPublishShowroom(); };
