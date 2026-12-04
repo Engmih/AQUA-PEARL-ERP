@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.19';
+const V='?v=1.20';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -736,7 +736,15 @@ inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); typ
 /* على الكمبيوتر: كليك يمين على الميكروفون يفتح خانة الكتابة */
 mic.addEventListener('contextmenu',e=>{ e.preventDefault(); typeBox.style.display=typeBox.style.display==='flex'?'none':'flex'; if(typeBox.style.display==='flex') inp.focus(); });
 
-function ask(q){ if(!SR) return; try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } }
+/* v1.30: كل سؤال بيتسجل (السؤال بس — من غير أى بيانات) فى «أسئلة العملاء» بداشبورد الشوروم */
+const QLOG_URL='https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app/showroom_qlog.json';
+let qlogLast='', qlogT=0;
+function qlog(q){
+  try{ const t=String(q||'').trim().slice(0,300); if(t.length<2||new URLSearchParams(location.search).has('setup')) return;
+    if(t===qlogLast&&Date.now()-qlogT<30000) return; qlogLast=t; qlogT=Date.now();
+    fetch(QLOG_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:t,src:'sr',at:{'.sv':'timestamp'}}),keepalive:true}).catch(()=>{}); }catch(e){}
+}
+function ask(q){ if(!SR) return; qlog(q); try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } }
 window.PEARL={ask,say,setPose,parse,parsePay};
 
 /* ---------------- التشغيل ---------------- */
