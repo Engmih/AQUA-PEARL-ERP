@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.20';
+const V='?v=1.21';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -46,6 +46,7 @@ const css=`
 #pearl.hide,#pBub.hide,#pBar.hide{display:none!important}
 body.pUnit #pearl{z-index:10} body.pUnit #pBub{z-index:11} body.pUnit #pBar{z-index:11}
 body.pUnit .pChip.gen{display:none} .pChip.unitc{display:none} body.pUnit .pChip.unitc{display:inline-block}
+.pChip.askc{display:none} body.pUnit .pChip.askc{display:inline-block;background:linear-gradient(135deg,#c9a24a,#a8822f);color:#1b1405;border-color:transparent;font-weight:800}
 body.pUnit #pBar{flex-direction:column;align-items:flex-start;bottom:96px;left:max(8px,env(safe-area-inset-left));max-width:none}
 body.pUnit #pMic{position:fixed;left:calc(max(6px,env(safe-area-inset-left)) + var(--pw)*.62);bottom:max(16px,env(safe-area-inset-bottom))}
 body.pOpen #pBar{max-width:calc(100vw - var(--pw)*.62 - min(470px,92vw) - 40px)}
@@ -82,7 +83,7 @@ document.body.appendChild(bar);
 const CHIPS=[['🎬 اشرحلى المشروع','اشرحلى المشروع'],['إنت مين؟','إنت مين؟']];
 CHIPS.forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip gen'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
 /* v1.28: أيقونات الوحدة المفتوحة */
-[['💰 بكام؟','الوحدة دى بكام'],['🗓️ عايز أقسط','عايز أقسط'],['💵 كاش','عايز أدفع كاش'],['🎨 باقات التشطيب','إيه باقات التشطيب']].forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip unitc'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
+[['💰 بكام؟','الوحدة دى بكام'],['🗓️ عايز أقسط','عايز أقسط'],['💵 كاش','عايز أدفع كاش'],['🎨 باقات التشطيب','إيه باقات التشطيب'],['📱 QR بالعرض','اعملى QR بالوحدة دى']].forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip unitc'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
 document.documentElement.style.setProperty('--legendL','calc(var(--pw, 300px) * 0 + 16px)');
 const legend=document.getElementById('legend'); if(legend) legend.style.display='none';
 
@@ -326,7 +327,7 @@ function nArabic(n){ return ({3:'تلات',4:'أربع',5:'خمس',6:'ست'})[n]
    بيفهم أسئلة الدفع بالمصرى، ويملا الحاسبة اللى فى شاشة الوحدة، ويقول النتيجة بصوته.
    نفس قواعد النظام: الباقات = سعر الوحدة + المساحة × سعر متر الباقة، الفايدة ١٥٪ بسيطة فى السنة
    على المتبقى بعد المقدم، من سنة لـ ١٠ سنين، دفعة الاستلام ٧٫٥٪ من الإجمالى. */
-const UA={open:false,pending:null,askedPkg:false};
+const UA={open:false,pending:null,askedPkg:false,modeSet:false};
 function moneyAr(n){
   n=Math.round(Number(n)||0); if(n>=1e6){ const m=Math.floor(n/1e6), k=Math.round((n%1e6)/1000); const mm=(m===1?'مليون':m===2?'٢ مليون':nf.format(m)+' مليون'); return (k?mm+' و'+nf.format(k)+' ألف':mm)+' جنيه'; }
   if(n>=1000){ const k=Math.floor(n/1000), r=n%1000; return nf.format(k)+' ألف'+(r?' و'+nf.format(r):'')+' جنيه'; }
@@ -380,7 +381,7 @@ function parsePay(q){
   o.interest=/فايد|فوايد|فائد|نسبه الزياده|الزياده|بتزيد كام/.test(t);
   o.maxY=/اقصى|اقصي|لحد كام سنه|اكتر حاجه|اطول/.test(t);
   o.minDown=/اقل مقدم|ادني مقدم|اقل حاجه|لازم مقدم|المقدم كام|مقدم كام|اقدر ادفع مقدم/.test(t)&&o.down==null&&o.downPct==null;
-  o.dep=/استلام|التسليم|لما استلم/.test(t);
+  o.dep=/استلام|التسليم|لما استلم/.test(t)&&!/امتي|ميعاد|موعد|تاريخ|هيتسلم|هنستلم|هستلم امتي/.test(t);   /* v1.31: «التسليم امتى» سؤال عن الميعاد مش عن دفعة الاستلام */
   o.monthly=/شهري|كل شهر|في الشهر|القسط كام|القسط هيبقى/.test(t);
   o.count=/كام قسط|عدد الاقساط/.test(t);
   o.disc=/خصم|تخفيض|عرض|اوفر|كاش باك|هديه/.test(t);
@@ -395,9 +396,9 @@ function unitAdvisor(q){
   const payQ=o.cash||o.inst||o.price||o.pkg||o.pkgs||o.interest||o.maxY||o.minDown||o.dep||o.monthly||o.count||o.disc||o.down!=null||o.downPct!=null||o.years!=null||o.compare;
   if(!payQ) return false;
   if(!S){ say(u&&u.s!=='a'?'الوحدة دى مش متاحة للبيع دلوقتى، بس أقدر أوريك وحدات متاحة شبهها.':'سعر الوحدة دى عند مستشار المبيعات فى المكتب، وهو هيحسبلك كل التفاصيل.',{pose:'open'}); return true; }
-  const lines=[]; let st=S;
+  const lines=[]; let st=S; let changed=false;
   if(o.disc){ say('الخصومات والعروض مستشار المبيعات اللى فى المكتب هيوضحهالك بالتفصيل. وأنا أقدر أحسبلك أى نظام دفع دلوقتى.',{pose:'open'}); return true; }
-  if(o.pkg){ if(!S.full){ lines.push('الوحدة دى نص تشطيب، فمفيهاش باقات تشطيب، وسعرها '+moneyAr(S.base)+'.'); } else { st=SR.calc.set({pkg:o.pkg}); UA.askedPkg=true;
+  if(o.pkg){ if(!S.full){ lines.push('الوحدة دى نص تشطيب، فمفيهاش باقات تشطيب، وسعرها '+moneyAr(S.base)+'.'); } else { st=SR.calc.set({pkg:o.pkg}); UA.askedPkg=true; changed=true; if(UA.pending==='pkg') UA.pending=null;
       lines.push(st.pkg==='super'?'تمام، بنسبة إشراف ١٥٪ من غير باقة، السعر '+moneyAr(st.total)+'.':'باقة '+st.pkgName+' بـ '+nf.format(st.pm)+' جنيه للمتر، يعنى '+moneyAr(st.total-st.base)+' زيادة، والإجمالى يبقى '+moneyAr(st.total)+'.');
       if(st.mode==='inst'&&UA.gotDown&&UA.gotYears&&o.down==null&&o.downPct==null&&o.years==null) lines.push('وبمقدم '+moneyAr(st.down)+' على '+yearsAr(st.years)+' القسط الشهرى يبقى '+moneyAr(st.plan.monthly)+'.'); } }
   if(o.pkgs&&!o.pkg){ if(!S.full) lines.push('الوحدة دى نص تشطيب، فمفيهاش باقات.'); else { UA.askedPkg=true;
@@ -405,11 +406,12 @@ function unitAdvisor(q){
   if(o.compare){ const [a,b]=o.compare; const A=SR.calc.preview({mode:'inst',years:a,down:o.down,downPct:o.downPct}), B=SR.calc.preview({mode:'inst',years:b,down:o.down,downPct:o.downPct});
     say('بمقدم '+moneyAr(A.down)+': على '+yearsAr(a)+' القسط '+moneyAr(A.plan.monthly)+' والإجمالى '+moneyAr(A.plan.final)+'، وعلى '+yearsAr(b)+' القسط '+moneyAr(B.plan.monthly)+' والإجمالى '+moneyAr(B.plan.final)+'.',{pose:'open'}); return true; }
   const setInst=o.inst||o.down!=null||o.downPct!=null||(o.years!=null);
-  if(o.cash&&!setInst){ st=SR.calc.set({mode:'cash'}); lines.push('كاش يبقى الإجمالى '+moneyAr(st.total)+'، ودفعة الاستلام '+nf.format(st.depPct)+'٪ يعنى '+moneyAr(st.dep)+'.'); UA.pending=null; }
+  if(o.cash&&!setInst){ st=SR.calc.set({mode:'cash'}); UA.modeSet=true; changed=true; lines.push('كاش يبقى الإجمالى '+moneyAr(st.total)+'، ودفعة الاستلام '+nf.format(st.depPct)+'٪ يعنى '+moneyAr(st.dep)+'.'); UA.pending=null;
+    if(st.full&&!UA.askedPkg){ lines.push('وتحب تستلمها بأنهى باقة تشطيب؟ كلاسيك ولا بريميوم ولا لاكچري؟ ولا بنسبة إشراف ١٥٪؟'); UA.askedPkg=true; UA.pending='pkg'; } }
   if(setInst){
     const set={mode:'inst'}; if(o.down!=null) set.down=o.down; if(o.downPct!=null) set.downPct=o.downPct; if(o.years!=null) set.years=o.years;
     const hadDown=(o.down!=null||o.downPct!=null||UA.gotDown), hadYears=(o.years!=null||UA.gotYears);
-    st=SR.calc.set(set); if(o.down!=null||o.downPct!=null) UA.gotDown=true; if(o.years!=null) UA.gotYears=true;
+    st=SR.calc.set(set); UA.modeSet=true; changed=true; if(o.down!=null||o.downPct!=null) UA.gotDown=true; if(o.years!=null) UA.gotYears=true;
     if(o.down!=null&&o.down>st.total) lines.push('المقدم ده أكبر من سعر الوحدة، فحسبته بالسعر كله.');
     if(!hadDown){ lines.push((o.years!=null?'تمام، على '+yearsAr(st.years)+'. ':'التقسيط عندنا لحد ١٠ سنين، والفايدة ١٥٪ فى السنة على المبلغ المتبقى بعد المقدم، وأى مقدم مقبول. ')+'تحب تدفع مقدم كام؟'); UA.pending='down'; }
     else if(!hadYears){ lines.push('مقدم '+moneyAr(st.down)+'. تحب تقسط على كام سنة؟ من سنة لعشر سنين.'); UA.pending='years'; }
@@ -424,8 +426,52 @@ function unitAdvisor(q){
   if(o.dep&&!setInst&&!o.cash) lines.push('دفعة الاستلام '+nf.format(st.depPct)+'٪ من إجمالى السعر، وهى دلوقتى '+moneyAr(st.dep)+'.');
   if((o.monthly||o.count)&&!setInst){ if(st.mode!=='inst'){ st=SR.calc.set({mode:'inst'}); } lines.push('بمقدم '+moneyAr(st.down)+' على '+yearsAr(st.years)+'، القسط الشهرى '+moneyAr(st.plan.monthly)+' على '+nf.format(st.plan.months)+' قسط.'); }
   if(!lines.length) return false;
+  /* v1.31: لما النظام يستقر (طريقة الدفع + المقدم والسنين + الباقة) يسأل: مناسب ولا تغيّر؟ */
+  if(changed&&!UA.pending){ const s2=SR.calc.state();
+    if(s2&&UA.modeSet&&(s2.mode==='cash'||(UA.gotDown&&UA.gotYears))&&(!s2.full||UA.askedPkg)){ lines.push('النظام ده مناسب ليك، ولا تحب تغيّر حاجة أو باقة التشطيب؟'); UA.pending='confirm'; } }
   const txt=lines.join(' ');
   say(txt,{pose:/\?|؟/.test(txt)?'open':'talk'}); return true;
+}
+/* v1.31: ردود «مناسب / غيّر» و«تعمل QR؟» + أمر الـQR بالصوت */
+const UA_NO=/(^|\s)(لا|لاء|لأ|لاا|مش|بلاش|غير|اغير|غيري|غيرلي|نغير|عدل|عدلي|نعدل)(\s|$)/;
+const UA_YES=/(^|\s)(اه|اها|ايوه|ايوا|ايون|اكيد|مناسب|مناسبه|تمام|ماشي|موافق|حلو|حلوه|كويس|كويسه|يلا|اعمل|اعملي|اعملهولي|اعمله|ok|اوك|اوكي|نعم|طبعا|ياريت)(\s|$)/;
+const QR_RE=/qr|كيو ?ار|كيوار|كيو اَر|باركود|بار كود/;
+function uaQR(){ if(SR.showQR&&SR.showQR()){ say('اتفضل، امسح الـ QR بموبايلك، هيفتحلك عرض الوحدة بالتفاصيل كلها ونظام الدفع والمخطط، وتقدر تحفظه أو تطبعه.',{pose:'thumbs',spoken:'اتفضل، امسح الكيو آر بموبايلك، هيفتحلك عرض الوحدة بالتفاصيل كلها ونظام الدفع والمخطط، وتقدر تحفظه أو تطبعه.'}); }
+  else say('الوحدة دى مالهاش سعر معروض دلوقتى، فمستشار المبيعات هيجهزلك العرض.',{pose:'open'}); }
+function unitReply(q){
+  const t=' '+norm(q).replace(/[؟?!.،,]/g,' ')+' ';
+  if(QR_RE.test(t)){ UA.pending=null;
+    if(/اقفل|شيل|خفي|اخفي|قفل/.test(t)){ if(SR.hideQR) SR.hideQR(); say('تمام.',{pose:'open'}); return true; }
+    uaQR(); return true; }
+  const P=UA.pending; if(P!=='confirm'&&P!=='qr'&&P!=='change') return false;
+  const o=parsePay(q); const hasPay=o.pkg||o.pkgs||o.cash||o.down!=null||o.downPct!=null||o.years!=null;
+  const no=UA_NO.test(t), yes=UA_YES.test(t);
+  if(P==='confirm'){
+    if(hasPay){ UA.pending=null; return false; }
+    if(no){ UA.pending='change'; say('تحب تغيّر إيه؟ المقدم، ولا عدد السنين، ولا باقة التشطيب، ولا تخليها كاش؟',{pose:'open'}); return true; }
+    if(yes){ UA.pending='qr'; say('تحب أعملك QR بالوحدة دى وتفاصيلها؟',{pose:'open',spoken:'تحب أعملك كيو آر بالوحدة دى وتفاصيلها؟'}); return true; }
+    UA.pending=null; return false;
+  }
+  if(P==='qr'){
+    if(no){ UA.pending=null; say('تمام.',{pose:'thumbs'}); return true; }
+    if(yes){ UA.pending=null; uaQR(); return true; }
+    UA.pending=null; return false;
+  }
+  /* change */
+  UA.pending=null;
+  if(hasPay) return false;
+  if(/مقدم/.test(t)){ UA.gotDown=false; UA.pending='down'; SR.calc.set({mode:'inst'}); UA.modeSet=true; say('تحب تدفع مقدم كام؟',{pose:'open'}); return true; }
+  if(/سنين|سنوات|سنه|المده|مده/.test(t)){ UA.gotYears=false; UA.pending='years'; SR.calc.set({mode:'inst'}); UA.modeSet=true; say('تحب تقسط على كام سنة؟ من سنة لعشر سنين.',{pose:'open'}); return true; }
+  return false;
+}
+function askChips(){
+  bar.querySelectorAll('.pChip.askc').forEach(b=>b.remove());
+  const P=UA.open?UA.pending:null; let L=null;
+  if(P==='confirm') L=[['✅ مناسب','مناسب'],['✏️ عايز أغيّر','لا عايز أغير']];
+  else if(P==='qr') L=[['👍 آه، اعمل QR','آه اعمل'],['👎 لا','لا']];
+  else if(P==='change') L=[['💰 المقدم','عايز أغير المقدم'],['🗓️ السنين','عايز أغير عدد السنين'],['🎨 الباقة','إيه باقات التشطيب'],['💵 كاش','عايز أدفع كاش']];
+  if(!L) return; const first=bar.querySelector('.pChip.unitc');
+  L.forEach(([tx,q])=>{ const b=document.createElement('button'); b.className='pChip askc'; b.textContent=tx; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.insertBefore(b,first); });
 }
 
 /* ---------------- الفهم ---------------- */
@@ -471,7 +517,8 @@ function parse(q){
   if(/(اشرح|شرح|عرفني|احكيلي|احكي لي|فرجني|وريني|جوله|جولة)/.test(t)&&/(مشروع|كمبوند|اكوا|المكان|المدينه|بالكامل|كله)/.test(t)) r.tour=1;
   /* v1.27: «عرّفنى أهم معالم المشروع» / «ورينى الأماكن» → أماكن المدير بس */
   if(/معالم|الاماكن|اماكن المشروع|كل الاماكن|اهم الاماكن|اماكن مميزه/.test(t)){ r.landmarks=1; r.tour=0; }
-  if(/شكرا|متشكر|تسلم|ميرسي/.test(t)) r.thanks=1;
+  /* v1.31: «تسلم» لازم تبقى كلمة لوحدها — «هيتسلم» و«التسليم» مش شكر */
+  if(/(^|\s)(شكرا|متشكر|متشكرين|تسلم|تسلمي|تسلملي|ميرسي|مرسي)(\s|$)/.test(t)&&t.trim().split(/\s+/).length<=5) r.thanks=1;
   if(/كام شقه|كام وحده|عدد|كام متاح/.test(t)) r.count=1;
   if(/شقه|شقق|وحده|وحدات|متاح|عايز|محتاج|ابغي|اشوف|وريني|فين|سعر|بكام/.test(t)) r.want=1;
   return r;
@@ -546,6 +593,8 @@ function commandFlow(q){
   const viewing=document.body.classList.contains('viewing'), uo=SR.unitOpen&&SR.unitOpen(), po=SR.selected&&SR.selected();
   // وقّف الكلام / الجولة
   if(/^\s*(وقف|استني|اسكت|بس كده|كفايه)\s*$/.test(t)){ sayId++; stopAll(); stopTour(); show('تمام 👌'); hideBubLater(1500); return true; }
+  // v1.31: لو الـQR مفتوح، «اقفل/ارجع/خلاص» بتقفله الأول
+  { const ov=document.getElementById('qrOv'); if(ov&&ov.classList.contains('open')&&/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|تمام|شكرا)\s*$/.test(t)){ if(SR.hideQR) SR.hideQR(); say('تمام.',{pose:'open'}); return true; } }
   // رجوع / قفل
   if(/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|رجعني|ارجع ورا)\s*$/.test(t)||/(اقفل|قفل)\s*(الشاشه|الوحده|الشقه|البلان|الصفحه|اللوحه)/.test(t)||/ارجع (للبلان|للشقه|للوحده)/.test(t)){
     if(viewing){ clickId('vBack'); say('رجعنا للشقة.',{pose:'open'}); return true; }
@@ -569,9 +618,10 @@ function commandFlow(q){
 
 function answer(q){
   if(commandFlow(q)) return;
-  if(SR.unitOpen&&SR.unitOpen()&&unitAdvisor(q)) return;
+  if(SR.unitOpen&&SR.unitOpen()&&(unitReply(q)||unitAdvisor(q))) return;
   const r=parse(q); const U=SR.UNITS();
   if(selectFlow(q,r)) return;
+  { const f=faqMatch(q); if(f){ SEL.cands=null; return say(String(f.a),{pose:'talk'}); } }
   SEL.cands=null; SEL.listed=null; SEL.b=null; SEL.base=null; SEL.crit={};
   if(r.landmarks){ const P=allPlaces(); if(P.length) return visitPlaces(P,true); return startTour(); }
   if(r.tour){ return startTour(); }
@@ -744,7 +794,21 @@ function qlog(q){
     if(t===qlogLast&&Date.now()-qlogT<30000) return; qlogLast=t; qlogT=Date.now();
     fetch(QLOG_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:t,src:'sr',at:{'.sv':'timestamp'}}),keepalive:true}).catch(()=>{}); }catch(e){}
 }
-function ask(q){ if(!SR) return; qlog(q); try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } }
+function ask(q){ if(!SR) return; qlog(q); try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } try{ askChips(); }catch(e){} }
+/* v1.31: لو السؤال قريب من سؤال كتبته الإدارة فى «أسئلة وإجابات مستر بيرل» يرد بالإجابة فورًا */
+const FAQ_STOP=new Set(['مستر','بيرل','يا','احنا','انا','انت','هو','هي','ده','دي','دا','دول','في','فى','من','علي','عن','الي','لو','ممكن','عايز','عايزه','اعرف','قولي','تقولي','قولّي','طب','طيب','بقي','بقى','كده','كدا','يعني','هل','ايه','اللي','و','او','ولا','مع','بس','لسه','كمان','شويه']);
+function faqToks(s){ return norm(s).replace(/[؟?!.،,:;()"'«»\-]/g,' ').split(/\s+/).filter(Boolean).filter(w=>!FAQ_STOP.has(w)).map(w=>{ let x=w; if(x.length>3&&x[0]==='و') x=x.slice(1); if(x.length>4&&x.startsWith('ال')) x=x.slice(2); if(x.length>4&&/^[هحب]/.test(x)) x=x.slice(1); return x; }).filter(w=>w.length>=2); }
+function faqMatch(q){
+  const F=(SR.FAQ?SR.FAQ():[])||[]; const L=Array.isArray(F)?F:Object.values(F); if(!L.length) return null;
+  const A=faqToks(q); if(!A.length) return null; let best=null, bs=0;
+  const sk=w=>w.replace(/[اوي]/g,'');   /* «التسليم» و«هيتسلم» → «تسلم» */
+  const eq=(a,b)=>a===b||(a.length>=4&&b.length>=4&&(a.includes(b)||b.includes(a)))||(sk(a).length>=3&&sk(a)===sk(b));
+  for(const f of L){ if(!f||!f.q||!f.a) continue; const B=faqToks(f.q); if(!B.length) continue;
+    const hit=B.filter(b=>A.some(a=>eq(a,b))).length, hitA=A.filter(a=>B.some(b=>eq(a,b))).length;
+    const sc=Math.min(hit/B.length, hitA/A.length);
+    if(hit>=Math.min(2,B.length)&&sc>bs){ bs=sc; best=f; } }
+  return bs>=0.6?best:null;
+}
 window.PEARL={ask,say,setPose,parse,parsePay};
 
 /* ---------------- التشغيل ---------------- */
@@ -758,7 +822,7 @@ function boot(){
     const hideIt=(small&&(open||uo));
     root.classList.toggle('hide',hideIt); bar.classList.toggle('hide',hideIt); bub.classList.toggle('hide',hideIt);
     document.body.classList.toggle('pUnit',!!uo&&!small);
-    if(!!uo!==UA.open){ UA.open=!!uo; UA.pending=null; UA.askedPkg=false; UA.gotDown=false; UA.gotYears=false; } };
+    if(!!uo!==UA.open){ UA.open=!!uo; UA.pending=null; UA.askedPkg=false; UA.gotDown=false; UA.gotYears=false; UA.modeSet=false; askChips(); } };
   new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']});
   const u=document.getElementById('unit'); if(u) new MutationObserver(sync).observe(u,{attributes:true,attributeFilter:['class']});
   sync();
