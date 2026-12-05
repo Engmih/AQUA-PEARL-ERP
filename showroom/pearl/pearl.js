@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.21';
+const V='?v=1.32';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -46,6 +46,7 @@ const css=`
 #pearl.hide,#pBub.hide,#pBar.hide{display:none!important}
 body.pUnit #pearl{z-index:10} body.pUnit #pBub{z-index:11} body.pUnit #pBar{z-index:11}
 body.pUnit .pChip.gen{display:none} .pChip.unitc{display:none} body.pUnit .pChip.unitc{display:inline-block}
+.pChip.gsel{background:linear-gradient(135deg,#c9a24a,#a8822f);color:#1b1405;border-color:transparent;font-weight:800} body.pUnit .pChip.gsel{display:none}
 .pChip.askc{display:none} body.pUnit .pChip.askc{display:inline-block;background:linear-gradient(135deg,#c9a24a,#a8822f);color:#1b1405;border-color:transparent;font-weight:800}
 body.pUnit #pBar{flex-direction:column;align-items:flex-start;bottom:96px;left:max(8px,env(safe-area-inset-left));max-width:none}
 body.pUnit #pMic{position:fixed;left:calc(max(6px,env(safe-area-inset-left)) + var(--pw)*.62);bottom:max(16px,env(safe-area-inset-bottom))}
@@ -186,7 +187,9 @@ function speakDevice(words,dur){
   /* مفيش صوت عربى على الجهاز: البُق بيتحرك والكلام مكتوب */
   flapStart(); setTimeout(()=>{ flapStop(); hideBubLater(7000); },dur);
 }
-function say(text,{pose:p,sub,spoken}={}){
+/* v1.32: آخر الكلام بيتبعت مع السؤال للمخ — عشان «آه» و«قولّى» تتفهم فى سياقها */
+const AIH=[]; function hist(r,t){ t=String(t||'').trim(); if(!t) return; AIH.push({r,t:t.slice(0,400)}); if(AIH.length>12) AIH.splice(0,AIH.length-12); }
+function say(text,{pose:p,sub,spoken}={}){ hist('a',text);
   show(text,sub);
   if(p) setPose(p,Math.max(2600,text.length*70));
   const words=(spoken||text);
@@ -395,6 +398,7 @@ function unitAdvisor(q){
   const o=parsePay(q);
   const payQ=o.cash||o.inst||o.price||o.pkg||o.pkgs||o.interest||o.maxY||o.minDown||o.dep||o.monthly||o.count||o.disc||o.down!=null||o.downPct!=null||o.years!=null||o.compare;
   if(!payQ) return false;
+  if(UA.pending==='start'||UA.pending==='mode') UA.pending=null;
   if(!S){ say(u&&u.s!=='a'?'الوحدة دى مش متاحة للبيع دلوقتى، بس أقدر أوريك وحدات متاحة شبهها.':'سعر الوحدة دى عند مستشار المبيعات فى المكتب، وهو هيحسبلك كل التفاصيل.',{pose:'open'}); return true; }
   const lines=[]; let st=S; let changed=false;
   if(o.disc){ say('الخصومات والعروض مستشار المبيعات اللى فى المكتب هيوضحهالك بالتفصيل. وأنا أقدر أحسبلك أى نظام دفع دلوقتى.',{pose:'open'}); return true; }
@@ -443,9 +447,16 @@ function unitReply(q){
   if(QR_RE.test(t)){ UA.pending=null;
     if(/اقفل|شيل|خفي|اخفي|قفل/.test(t)){ if(SR.hideQR) SR.hideQR(); say('تمام.',{pose:'open'}); return true; }
     uaQR(); return true; }
-  const P=UA.pending; if(P!=='confirm'&&P!=='qr'&&P!=='change') return false;
+  const P=UA.pending;
   const o=parsePay(q); const hasPay=o.pkg||o.pkgs||o.cash||o.down!=null||o.downPct!=null||o.years!=null;
   const no=UA_NO.test(t), yes=UA_YES.test(t);
+  /* v1.32: «نحسب الدفع؟ / آه / احسبلى» بعد فتح الوحدة → يبدأ الحساب على طول بدل ما يروح للمخ */
+  const calcAsk=/(^|\s)(نحسب|احسب|احسبلي|احسبها|حسبه|الحسبه|الدفع|ندفع|هدفع|السداد|انظمه|نظام الدفع|طرق الدفع|طريقه الدفع|التفاصيل|تفاصيلها|تفاصيل)(\s|$)/.test(t);
+  if((P==='start'||P==='mode'||!P)&&!hasPay&&!o.inst&&!o.price&&!/فيو|الاطلاله|المنظر|البلكونه|الشباك/.test(t)&&(calcAsk||(P==='start'&&yes&&t.trim().split(/\s+/).length<=3))){
+    if(!SR.calc||!SR.calc.state()){ return false; }
+    UA.pending='mode'; const st=SR.calc.state();
+    say('الوحدة دى '+nf.format(st.u.a)+' متر، سعرها '+(st.full?'بنسبة إشراف ١٥٪ ':'')+moneyAr(st.pkgs[0].total)+'. تحب تدفع كاش ولا تقسيط؟'+(st.full?' ولو حابب تستلمها متشطبة عندنا باقات كلاسيك وبريميوم ولاكچري.':''),{pose:'open'}); return true; }
+  if(P!=='confirm'&&P!=='qr'&&P!=='change') return false;
   if(P==='confirm'){
     if(hasPay){ UA.pending=null; return false; }
     if(no){ UA.pending='change'; say('تحب تغيّر إيه؟ المقدم، ولا عدد السنين، ولا باقة التشطيب، ولا تخليها كاش؟',{pose:'open'}); return true; }
@@ -459,16 +470,37 @@ function unitReply(q){
   }
   /* change */
   UA.pending=null;
-  if(hasPay) return false;
+  if(hasPay||o.inst) return false;
   if(/مقدم/.test(t)){ UA.gotDown=false; UA.pending='down'; SR.calc.set({mode:'inst'}); UA.modeSet=true; say('تحب تدفع مقدم كام؟',{pose:'open'}); return true; }
   if(/سنين|سنوات|سنه|المده|مده/.test(t)){ UA.gotYears=false; UA.pending='years'; SR.calc.set({mode:'inst'}); UA.modeSet=true; say('تحب تقسط على كام سنة؟ من سنة لعشر سنين.',{pose:'open'}); return true; }
+  if(t.trim().split(/\s+/).length<=4&&!/\?|؟/.test(q)){ UA.pending='change'; say('مش فاهم قصدك. تحب تغيّر المقدم، ولا عدد السنين، ولا باقة التشطيب، ولا تخليها كاش؟',{pose:'think'}); return true; }
   return false;
 }
+/* v1.32: مستشار المبيعات بيسأل خطوة خطوة (المساحة ← المرحلة ← الإطلالة ← الدور) لحد شقة بعينها — نفس محرك مستر بيرل بتاع الموظفين (sales.js) */
+let PS=null, GCH=[];
+const spk=t=>String(t).replace(/B0?(\d+)([AB])?-(\d+)/g,'بى $1$2 شقة $3').replace(/B0?(\d+)/g,'بى $1');
+function psInit(){ if(PS||!window.PearlSales) return PS;
+  PS=PearlSales.create({
+    units:()=>SR.UNITS(),
+    say:(text,o)=>{ if(o&&o.quiet) return; GCH=(o&&o.chips)||[]; say(text,{pose:/؟|\?/.test(text)?'open':'talk',spoken:spk(text)}); },
+    show:(pool,o)=>{ try{ if(SR.unitOpen&&SR.unitOpen()) SR.closeUnit(); const bs=[...new Set((pool||[]).map(u=>bldOf(u.b)).filter(Boolean))];
+      if(bs.length===1){ goTo(bs[0],o&&o.floor!=null?o.floor:null,[bs[0]]); }
+      else if(bs.length){ if(SR.closePanel) SR.closePanel(); SR.highlight(bs); SR.frameAll(bs); } }catch(e){} },
+    pick:u=>{ GCH=[]; openPicked(u); }
+  }); return PS; }
+function guideFlow(q){
+  if(!psInit()) return false;
+  if(!PS.G.on&&SEL.cands) return false;          /* لو فى نص اختيار شقة من عمارة معينة */
+  const h=PS.guide(q); if(h){ SEL.cands=null; SEL.listed=null; } else GCH=[];
+  return h;
+}
 function askChips(){
-  bar.querySelectorAll('.pChip.askc').forEach(b=>b.remove());
+  bar.querySelectorAll('.pChip.askc,.pChip.gsel').forEach(b=>b.remove());
+  if(!UA.open&&PS&&PS.G.on&&GCH.length){ const first=bar.querySelector('.pChip'); GCH.slice(0,6).forEach(([tx,q])=>{ const b=document.createElement('button'); b.className='pChip gsel'; b.textContent=tx; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.insertBefore(b,first); }); }
   const P=UA.open?UA.pending:null; let L=null;
   if(P==='confirm') L=[['✅ مناسب','مناسب'],['✏️ عايز أغيّر','لا عايز أغير']];
   else if(P==='qr') L=[['👍 آه، اعمل QR','آه اعمل'],['👎 لا','لا']];
+  else if(P==='mode') L=[['💵 كاش','عايز أدفع كاش'],['🗓️ تقسيط','عايز أقسط']];
   else if(P==='change') L=[['💰 المقدم','عايز أغير المقدم'],['🗓️ السنين','عايز أغير عدد السنين'],['🎨 الباقة','إيه باقات التشطيب'],['💵 كاش','عايز أدفع كاش']];
   if(!L) return; const first=bar.querySelector('.pChip.unitc');
   L.forEach(([tx,q])=>{ const b=document.createElement('button'); b.className='pChip askc'; b.textContent=tx; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.insertBefore(b,first); });
@@ -620,6 +652,7 @@ function answer(q){
   if(commandFlow(q)) return;
   if(SR.unitOpen&&SR.unitOpen()&&(unitReply(q)||unitAdvisor(q))) return;
   const r=parse(q); const U=SR.UNITS();
+  if(guideFlow(q)) return;
   if(selectFlow(q,r)) return;
   { const f=faqMatch(q); if(f){ SEL.cands=null; return say(String(f.a),{pose:'talk'}); } }
   SEL.cands=null; SEL.listed=null; SEL.b=null; SEL.base=null; SEL.crit={};
@@ -717,7 +750,7 @@ async function askAI_(q){
   try{
     const ctx=SR.UNITS().filter(u=>u.s==='a').map(u=>[u.b,u.n,u.f,u.a,u.v,u.fin,u.p].join('|')).join('\n');
     const PL=(SR.PLACES?SR.PLACES():[]); const pctx=PL.map(p=>[p.id,p.n,p.t.replace(/\s+/g,' ')].join('|')).join('\n')+((SR.FAQ?SR.FAQ():[]).map(f=>'\n-|سؤال: '+f.q+'|'+String(f.a).replace(/\s+/g,' ')).join(''));
-    const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx,places:pctx})});
+    const r=await fetch(window.PEARL_AI_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q,units:ctx,places:pctx,hist:AIH.slice(-7,-1)})});
     if(!r.ok) throw new Error('ai '+r.status);
     const j=await r.json(); const a=String(j.answer||'').slice(0,600);
     if(!a) throw new Error('empty');
@@ -794,7 +827,7 @@ function qlog(q){
     if(t===qlogLast&&Date.now()-qlogT<30000) return; qlogLast=t; qlogT=Date.now();
     fetch(QLOG_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q:t,src:'sr',at:{'.sv':'timestamp'}}),keepalive:true}).catch(()=>{}); }catch(e){}
 }
-function ask(q){ if(!SR) return; qlog(q); try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } try{ askChips(); }catch(e){} }
+function ask(q){ if(!SR) return; qlog(q); hist('u',q); try{ answer(q); }catch(e){ console.error(e); say('حصلت مشكلة صغيرة، جرّب تانى.',{pose:'think'}); } try{ askChips(); }catch(e){} }
 /* v1.31: لو السؤال قريب من سؤال كتبته الإدارة فى «أسئلة وإجابات مستر بيرل» يرد بالإجابة فورًا */
 const FAQ_STOP=new Set(['مستر','بيرل','يا','احنا','انا','انت','هو','هي','ده','دي','دا','دول','في','فى','من','علي','عن','الي','لو','ممكن','عايز','عايزه','اعرف','قولي','تقولي','قولّي','طب','طيب','بقي','بقى','كده','كدا','يعني','هل','ايه','اللي','و','او','ولا','مع','بس','لسه','كمان','شويه']);
 function faqToks(s){ return norm(s).replace(/[؟?!.،,:;()"'«»\-]/g,' ').split(/\s+/).filter(Boolean).filter(w=>!FAQ_STOP.has(w)).map(w=>{ let x=w; if(x.length>3&&x[0]==='و') x=x.slice(1); if(x.length>4&&x.startsWith('ال')) x=x.slice(2); if(x.length>4&&/^[هحب]/.test(x)) x=x.slice(1); return x; }).filter(w=>w.length>=2); }
@@ -822,7 +855,7 @@ function boot(){
     const hideIt=(small&&(open||uo));
     root.classList.toggle('hide',hideIt); bar.classList.toggle('hide',hideIt); bub.classList.toggle('hide',hideIt);
     document.body.classList.toggle('pUnit',!!uo&&!small);
-    if(!!uo!==UA.open){ UA.open=!!uo; UA.pending=null; UA.askedPkg=false; UA.gotDown=false; UA.gotYears=false; UA.modeSet=false; askChips(); } };
+    if(!!uo!==UA.open){ UA.open=!!uo; UA.pending=uo?'start':null; UA.askedPkg=false; UA.gotDown=false; UA.gotYears=false; UA.modeSet=false; askChips(); } };
   new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']});
   const u=document.getElementById('unit'); if(u) new MutationObserver(sync).observe(u,{attributes:true,attributeFilter:['class']});
   sync();
