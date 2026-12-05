@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.34';
+const V='?v=1.35';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -631,6 +631,28 @@ function selectFlow(q,r){
 
 /* ---------------- v1.29: أى زرار فى الشوروم ينفع يتقال بالصوت (اتجاه عام) ---------------- */
 function clickId(id){ const e=document.getElementById(id); if(e){ e.click(); return true; } return false; }
+/* v1.35: الفرش بالصوت جوه الشقة 3D */
+const F_SAY=[[/ركنه|كنبه ال|حرف ال/,'sofaL','الكنبة الركنة'],[/كنبه|كنب|صوفا|انتريه/,'sofa3','الكنبة'],[/فوتيه/,'arm','الفوتيه'],[/ترابيزه وسط|ترابيزه صالون/,'coffee','ترابيزة الوسط'],[/ترابيزه جنب|ترابيزه صغيره/,'side','الترابيزة'],
+  [/تلفزيون|تليفزيون|شاشه|تي في/,'tv','وحدة التلفزيون'],[/سجاده|سجاد|كليم/,'rug','السجادة'],[/اباجوره|لمبه/,'lamp','الأباچورة'],[/زرعه|زرع|نبات|شجره/,'plant','الزرعة'],[/سفره (٤|4|اربع)|سفره صغيره/,'din4','السفرة'],[/سفره/,'din6','السفرة'],[/بوفيه/,'buffet','البوفيه'],
+  [/سرير فردي|سرير صغير|سرير اطفال/,'bedS','السرير'],[/سرير/,'bedK','السرير'],[/كومودينو|كمودينو/,'night','الكومودينو'],[/دولاب/,'ward','الدولاب'],[/تسريحه/,'dress','التسريحة'],[/مكتب/,'desk','المكتب'],
+  [/جزيره|بار/,'island','البار'],[/تلاجه|ثلاجه/,'fridge','التلاجة'],[/وحده مطبخ/,'kitM','وحدة المطبخ'],[/مطبخ/,'kitR','المطبخ'],[/تواليت|قاعده/,'wc','التواليت'],[/حوض|لافابو/,'vanity','الحوض'],[/دش|شاور|كابينه/,'shower','الدش'],[/بانيو/,'tub','البانيو']];
+const F_COL=[[/بيج/,'#d9cbb4'],[/رمادي غامق|فحمي/,'#4a4f56'],[/رمادي|رصاصي/,'#8d9196'],[/كحلي|نيفي|ازرق/,'#2c3e5c'],[/اخضر|زيتي/,'#5f6b46'],[/تيراكوتا|طوبي|برتقالي/,'#b0613f'],[/ابيض/,'#efede8'],[/اسود/,'#26272a'],[/موف|بنفسجي/,'#7b5c7e'],[/كراميل|بني فاتح/,'#a8763e'],[/جوز|بني/,'#6b4a2f'],[/بلوط|خشب فاتح/,'#c9a77c'],[/ماهوجني/,'#5a2e22']];
+function furnFlow(t,I){
+  const st=I.state?I.state():null; if(!st) return false;
+  if(/خلصت الفرش|كفايه فرش|اقفل الفرش|خلصنا الفرش/.test(t)){ I.cmd('furnishOff'); say('تمام، دى الشقة بالفرش.',{pose:'thumbs'}); return true; }
+  if(/شيل العفش كله|امسح العفش كله|امسح الكل|فضي الشقه/.test(t)){ I.cmd('clearAll'); say('شلت العفش كله.',{pose:'open'}); return true; }
+  const fl=t.match(/(ارضيه|الارض)\D*(باركيه|خشب|سيراميك|بورسلين|رخام|البلان)/); if(fl){ const k=/باركيه|خشب/.test(fl[2])?'wood':/رخام/.test(fl[2])?'marble':/البلان/.test(fl[2])?'plan':'tile'; I.cmd({floor:k}); say('غيّرت الأرضية.',{pose:'open'}); return true; }
+  if(/(ضيف|حط|حطلي|زود|هات|عايز|ضيفلي)/.test(t)){ const f=F_SAY.find(([re])=>re.test(t)); if(f){ const r=I.cmd({add:f[1]}); if(r){ say('حطيت '+f[2]+'. اسحبها بصباعك لمكانها، أو قولّى «حركها يمين» أو «لفها».',{pose:'open'}); return true; } } }
+  if(/^\s*(افرش|افرشها|عايز افرش|فرش|نفرش|ابدا الفرش|العفش)\s/.test(t)||/افرش الشقه|نبدا نفرش|وضع الفرش/.test(t)){ I.cmd('furnishOn'); say('اختار القطعة من اللستة اللى على اليمين، أو قولّى مثلاً «حط كنبة» أو «حط سرير».',{pose:'open'}); return true; }
+  if(!st.sel) return false;
+  if(/(كرر|تكرار|واحده كمان|واحد كمان|زيها|زيه)/.test(t)){ I.cmd('dup'); say('عملت واحدة زيها.',{pose:'open'}); return true; }
+  if(/^\s*(امسح|شيل|امسحها|شيلها|امسحه|شيله)(\s|$)/.test(t)||/(امسح|شيل) (القطعه|ده|دي)/.test(t)){ I.cmd('del'); say('شلتها.',{pose:'open'}); return true; }
+  const mv=t.match(/(حرك|حركها|حركه|زق|زقها|زقه|وديها|وديه|نزلها|طلعها)\D*(يمين|شمال|يسار|قدام|ورا|فوق|تحت)/);
+  if(mv){ const d={يمين:'right',شمال:'left',يسار:'left',قدام:'up',فوق:'up',ورا:'down',تحت:'down'}[mv[2]]; const stp=/متر/.test(t)?1:/شويه|حبه|سنه/.test(t)?0.15:0.3; I.cmd({move:d,step:stp}); show('تمام 👌'); hideBubLater(1200); return true; }
+  if(/(لف|لفها|لفه|دور|دورها|دوره)/.test(t)&&!/وقف|حوالين/.test(t)){ const deg=/شويه|حبه/.test(t)?15:90; I.cmd({rot:/شمال|يسار|عكس/.test(t)?-deg:deg}); show('لفّيتها.'); hideBubLater(1200); return true; }
+  const col=F_COL.find(([re])=>re.test(t)); if(col&&/(لون|خليها|خليه|غير|اعملها|اعمله)/.test(t)){ I.cmd({color:{slot:/الرجل|الارجل|الخشب|الاطار/.test(t)?'acc':'main',hex:col[1]}}); say('غيّرت اللون.',{pose:'open'}); return true; }
+  return false;
+}
 function commandFlow(q){
   const t=' '+norm(q).replace(/[؟?!.،,]/g,' ')+' ';
   const viewing=document.body.classList.contains('viewing'), uo=SR.unitOpen&&SR.unitOpen(), po=SR.selected&&SR.selected();
@@ -640,6 +662,7 @@ function commandFlow(q){
   { const ov=document.getElementById('qrOv'); if(ov&&ov.classList.contains('open')&&/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|تمام|شكرا)\s*$/.test(t)){ if(SR.hideQR) SR.hideQR(); say('تمام.',{pose:'open'}); return true; } }
   // v1.33: الشقة 3D من جوه
   { const I=SR.interior, io=I&&I.isOpen();
+    if(io&&furnFlow(t,I)) return true;
     if(io){
       if(/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|اطلع|اخرج|رجعني)\s*$/.test(t)||/(اقفل|اطلع من|اخرج من)\s*(ال)?(شقه|3d)/.test(t)){ I.cmd('close'); say('رجعنا لبيانات الشقة.',{pose:'open'}); return true; }
       if(/من فوق|فوق|البلان|توب/.test(t)){ I.cmd('top'); say('دى الشقة من فوق.',{pose:'open'}); return true; }
