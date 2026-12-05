@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.35';
+const V='?v=1.37';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -641,7 +641,9 @@ function furnFlow(t,I){
   const st=I.state?I.state():null; if(!st) return false;
   if(/خلصت الفرش|كفايه فرش|اقفل الفرش|خلصنا الفرش/.test(t)){ I.cmd('furnishOff'); say('تمام، دى الشقة بالفرش.',{pose:'thumbs'}); return true; }
   if(/شيل العفش كله|امسح العفش كله|امسح الكل|فضي الشقه/.test(t)){ I.cmd('clearAll'); say('شلت العفش كله.',{pose:'open'}); return true; }
-  const fl=t.match(/(ارضيه|الارض)\D*(باركيه|خشب|سيراميك|بورسلين|رخام|البلان)/); if(fl){ const k=/باركيه|خشب/.test(fl[2])?'wood':/رخام/.test(fl[2])?'marble':/البلان/.test(fl[2])?'plan':'tile'; I.cmd({floor:k}); say('غيّرت الأرضية.',{pose:'open'}); return true; }
+  if(st.drawing!=null&&/^\s*(تمام|خلصت|خلاص|كده|اقفل الفراغ)\s*$/.test(t)){ if(I.cmd({zone:'ok'})) say('حددت الفراغ. اختار له الخامة من اللستة.',{pose:'open'}); else say('حدد ٣ أركان على الأقل.',{pose:'think'}); return true; }
+  if(/حدد فراغ|فراغ جديد|احدد فراغ|حدد مساحه|حدد اوضه/.test(t)){ I.cmd({zone:'draw'}); say('دوس على أركان الفراغ على الأرض واحد واحد، ولما تخلص دوس على أول نقطة أو قولّى «تمام».',{pose:'open'}); return true; }
+  const fl=t.match(/(ارضيه|الارض)\D*(باركيه|خشب|سيراميك|بورسلين|رخام|البلان)/); if(fl){ const k=/باركيه|خشب/.test(fl[2])?'wood':/رخام/.test(fl[2])?'marble':/البلان/.test(fl[2])?'plan':'tile'; const all=/كلها|كله|الشقه كلها/.test(t); I.cmd(all?{floor:k,all:'reset'}:{floor:k}); say(all?'غيّرت أرضية الشقة كلها.':(st.zoneSel?'غيّرت أرضية الفراغ ده.':'غيّرت الأرضية.'),{pose:'open'}); return true; }
   if(/(ضيف|حط|حطلي|زود|هات|عايز|ضيفلي)/.test(t)){ const f=F_SAY.find(([re])=>re.test(t)); if(f){ const r=I.cmd({add:f[1]}); if(r){ say('حطيت '+f[2]+'. اسحبها بصباعك لمكانها، أو قولّى «حركها يمين» أو «لفها».',{pose:'open'}); return true; } } }
   if(/^\s*(افرش|افرشها|عايز افرش|فرش|نفرش|ابدا الفرش|العفش)\s/.test(t)||/افرش الشقه|نبدا نفرش|وضع الفرش/.test(t)){ I.cmd('furnishOn'); say('اختار القطعة من اللستة اللى على اليمين، أو قولّى مثلاً «حط كنبة» أو «حط سرير».',{pose:'open'}); return true; }
   if(!st.sel) return false;

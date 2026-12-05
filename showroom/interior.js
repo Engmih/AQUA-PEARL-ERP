@@ -8,7 +8,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {CATALOG,CATS,FABRIC,WOOD,build as buildF,recolor} from './furniture.js?v=1.36';
+import {CATALOG,CATS,FABRIC,WOOD,build as buildF,recolor} from './furniture.js?v=1.37';
 
 const BASE=new URL('./apt/',import.meta.url).href;
 const LIVE='https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app/showroom_walls/';
@@ -56,6 +56,10 @@ function css(){
 #intOv .sw span.on{border-color:#ffd23f;box-shadow:0 0 0 2px #ffd23f}
 #intOv .sw small{font-size:11px;opacity:.75;margin-inline-end:2px}
 #intOv.furn .hint{display:none}
+#intOv .zh{position:absolute;top:84px;left:50%;transform:translateX(-50%);background:#1195b2;color:#fff;border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 360px);z-index:2}
+#intOv .zh .zm{display:none}
+#intOv .zh button{border:0;border-radius:9px;background:rgba(255,255,255,.22);color:#fff;font:inherit;font-weight:800;padding:7px 10px;cursor:pointer}
+@media (max-width:900px){ #intOv .zh{max-width:calc(100% - 20px);width:max-content;top:auto;bottom:12px;flex-wrap:nowrap;white-space:nowrap} #intOv .zh .zt{display:none} #intOv .zh .zm{display:inline} #intOv.zdraw .fp{display:none} }
 @media (max-width:900px){ #intOv .fp{top:auto;bottom:0;right:0;left:0;width:auto;max-height:38%;border-radius:16px 16px 0 0} #intOv.sel .fp{display:none} #intOv .fs{left:8px;right:8px;bottom:8px;transform:none;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start} #intOv .fs>*{flex:0 0 auto} #intOv .sw{flex-wrap:nowrap} }
 @media (max-width:640px){ #intOv .tt{font-size:15px;padding:8px 12px} #intOv button.ic{padding:9px 11px;font-size:13.5px;min-height:42px} }`;
   document.head.appendChild(st);
@@ -195,7 +199,8 @@ function build(ov,key,unit,M,s,mask,plan,o){
   const btn=c=>ov.querySelector('[data-c="'+c+'"]');
   S={ov,renderer,scene,controls,camera,walls,R,flyTo,fitD,DIR,resize,raf:()=>raf,stop(){ cancelAnimationFrame(raf); removeEventListener('resize',resize); clearTimeout(hintT); controls.dispose(); renderer.dispose(); scene.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{ if(m.map) m.map.dispose(); if(m.alphaMap) m.alphaMap.dispose(); m.dispose(); }); } }); },
     setWalls(full){ whT=full?WALL_H:LOW_H; btn('walls').classList.toggle('on',!!full); }, full:true, spin:false};
-  S.key=key; S.IG=IG; S.sPx=s; S.Wpx=W; S.Hpx=H; S.furn=furn; S.floor=floor; S.planTex=tex; S.wm=wm; S.hm=hm; S.canvas=canvas; S.poke=o.poke;
+  S.key=key; S.IG=IG; S.corners=[]; for(const [x0,y0,x1,y1] of rects){ for(const [px,py] of [[x0,y0],[x1,y0],[x0,y1],[x1,y1]]) S.corners.push([px/s-wm/2,py/s-hm/2]); }
+  S.zoneG=new THREE.Group(); scene.add(S.zoneG); S.zones=[]; S.sPx=s; S.Wpx=W; S.Hpx=H; S.furn=furn; S.floor=floor; S.planTex=tex; S.wm=wm; S.hm=hm; S.canvas=canvas; S.poke=o.poke;
   furnishInit();
   if(o.furnish) setFurnish(true);
   canvas.addEventListener('pointerdown',()=>{ if(S) S.spin=false; if(o.poke) o.poke(); });
@@ -226,7 +231,8 @@ const LAY={};   /* key → [{id,x,z,r,c}] — بيفضل طول ما الصفح�
 const snap=v=>Math.round(v*20)/20;
 function lsGet(k){ try{ return JSON.parse(localStorage.getItem('apLay_'+k)||'null'); }catch(e){ return null; } }
 function lsSet(k,v){ try{ localStorage.setItem('apLay_'+k,JSON.stringify(v)); }catch(e){} }
-function saveLay(){ if(!S||!S.furn) return; const L=S.furn.children.map(g=>({id:g.userData.fid,x:+g.position.x.toFixed(3),z:+g.position.z.toFixed(3),r:+g.rotation.y.toFixed(4),c:g.userData.colors})); LAY[S.key]=L; lsSet(S.key,L); LAY[S.key+'|fl']=S.floorStyle||'plan'; lsSet(S.key+'|fl',S.floorStyle||'plan'); }
+function saveLay(){ if(!S||!S.furn) return; const L=S.furn.children.map(g=>({id:g.userData.fid,x:+g.position.x.toFixed(3),z:+g.position.z.toFixed(3),r:+g.rotation.y.toFixed(4),c:g.userData.colors})); LAY[S.key]=L; lsSet(S.key,L); LAY[S.key+'|fl']=S.floorStyle||'plan'; lsSet(S.key+'|fl',S.floorStyle||'plan');
+  const Z=(S.zones||[]).map(z=>({pts:z.pts.map(p=>[+p[0].toFixed(3),+p[1].toFixed(3)]),mat:z.mat})); LAY[S.key+'|z']=Z; lsSet(S.key+'|z',Z); }
 export function layout(){ return S&&S.furn?S.furn.children.map(g=>({id:g.userData.fid,x:g.position.x,z:g.position.z,r:g.rotation.y,c:g.userData.colors})):[]; }
 function floorTex(style){
   const c=document.createElement('canvas'); c.width=c.height=512; const x=c.getContext('2d');
@@ -235,7 +241,43 @@ function floorTex(style){
   else if(style==='marble'){ x.fillStyle='#f1efeb'; x.fillRect(0,0,512,512); x.strokeStyle='rgba(150,150,155,.35)'; x.lineWidth=2; for(let i=0;i<14;i++){ x.beginPath(); let px=Math.random()*512, py=0; x.moveTo(px,py); while(py<512){ px+=(Math.random()-.5)*60; py+=30+Math.random()*30; x.lineTo(px,py); } x.stroke(); } x.strokeStyle='#d8d4cc'; x.lineWidth=2; x.strokeRect(0,0,512,512); }
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; return t;
 }
+/* ===== v1.37: فراغات بأرضية لوحدها — العميل بيحدد الأركان ===== */
+const MAT_NAME={tile:'سيراميك',wood:'باركيه',marble:'رخام',plan:'البلان'};
+function zoneMesh(z){
+  const sh=new THREE.Shape(z.pts.map(p=>new THREE.Vector2(p[0],-p[1])));
+  const geo=new THREE.ShapeGeometry(sh); const t=floorTex(z.mat==='plan'?'tile':z.mat); const sz=z.mat==='wood'?2.4:1.2; t.repeat.set(1/sz,1/sz);
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:t,roughness:0.85,polygonOffset:true,polygonOffsetFactor:-2})); m.rotation.x=-Math.PI/2; m.position.y=0.003; m.receiveShadow=true; m.userData.zone=z; return m;
+}
+function zonesRedraw(){
+  if(!S||!S.zoneG) return; while(S.zoneG.children.length){ const m=S.zoneG.children.pop(); m.geometry.dispose(); if(m.material.map) m.material.map.dispose(); m.material.dispose(); }
+  for(const z of S.zones){ if(z.mat==='plan') continue; S.zoneG.add(zoneMesh(z)); }
+  if(S.zoneSel&&S.zones.includes(S.zoneSel)){ const pts=S.zoneSel.pts.map(p=>new THREE.Vector3(p[0],0.02,p[1])); pts.push(pts[0].clone());
+    const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffc400})); S.zoneG.add(ln); }
+}
+function zSnap(x,z){
+  let best=null,bd=0.28; const all=S.corners.concat(...(S.zones||[]).map(q=>q.pts)).concat(S.zDraw?S.zDraw.pts:[]);
+  for(const p of all){ const d=Math.hypot(p[0]-x,p[1]-z); if(d<bd){ bd=d; best=p; } }
+  return best?[best[0],best[1]]:[snap(x),snap(z)];
+}
+function drawPreview(){
+  const D=S.zDraw; if(!D) return; if(D.obj){ S.scene.remove(D.obj); D.obj.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); }
+  const g=new THREE.Group(); const mm=new THREE.MeshBasicMaterial({color:0x1195b2});
+  D.pts.forEach((p,i)=>{ const b=new THREE.Mesh(new THREE.SphereGeometry(i===0?0.13:0.09,12,8),i===0?new THREE.MeshBasicMaterial({color:0xffc400}):mm); b.position.set(p[0],0.06,p[1]); g.add(b); });
+  if(D.pts.length>1){ g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(D.pts.map(p=>new THREE.Vector3(p[0],0.04,p[1]))),new THREE.LineBasicMaterial({color:0x1195b2}))); }
+  D.obj=g; S.scene.add(g);
+}
+function zoneStart(){ if(!S.furnOn) setFurnish(true); select(null); S.zoneSel=null; S.zDraw={pts:[],obj:null}; zonesRedraw(); renderFp(); zHint(); }
+function zoneCancel(){ if(S.zDraw&&S.zDraw.obj){ S.scene.remove(S.zDraw.obj); } S.zDraw=null; zHint(); renderFp(); }
+function zoneFinish(){ const D=S.zDraw; if(!D||D.pts.length<3){ return false; } if(D.obj) S.scene.remove(D.obj);
+  const z={pts:D.pts.slice(),mat:'wood'}; S.zones.push(z); S.zDraw=null; S.zoneSel=z; zonesRedraw(); saveLay(); zHint(); renderFp(); return true; }
+function zHint(){ let h=S.ov.querySelector('.zh'); S.ov.classList.toggle('zdraw',!!S.zDraw); if(!S.zDraw){ if(h) h.remove(); return; }
+  if(!h){ h=document.createElement('div'); h.className='zh'; S.ov.appendChild(h); }
+  h.innerHTML='<span class="zt">📐 دوس على أركان الفراغ على الأرض واحد واحد ('+S.zDraw.pts.length+' نقطة)، ولما تخلص دوس على أول نقطة أو «✔ تمام»</span><span class="zm">📐 دوس على الأركان ('+S.zDraw.pts.length+')</span> <button data-z="ok">✔ تمام</button><button data-z="undo">↶</button><button data-z="x">✕ إلغاء</button>';
+  h.querySelector('[data-z=ok]').onclick=()=>{ if(!zoneFinish()) alert('حدد ٣ أركان على الأقل'); };
+  h.querySelector('[data-z=undo]').onclick=()=>{ S.zDraw.pts.pop(); drawPreview(); zHint(); };
+  h.querySelector('[data-z=x]').onclick=zoneCancel; }
 function setFloor(style){
+  if(S&&S.zoneSel){ S.zoneSel.mat=style; zonesRedraw(); saveLay(); renderFp(); return; }
   if(!S) return; const m=S.floor.material; S.floorStyle=style;
   if(style==='plan'){ m.map=S.planTex; } else { const t=floorTex(style); const sz=style==='wood'?2.4:1.2; t.repeat.set(S.wm/sz,S.hm/sz); m.map=t; }
   m.needsUpdate=true; renderFp(); saveLay();
@@ -280,12 +322,18 @@ function renderFp(){
   const fp=S&&S.ov.querySelector('.fp'); if(!fp) return; const cat=S.fcat||'living';
   fp.innerHTML='<div class="tabs">'+CATS.map(([k,t])=>'<button data-cat="'+k+'" class="'+(k===cat?'on':'')+'">'+t+'</button>').join('')+'</div>'
     +'<div class="items">'+Object.entries(CATALOG).filter(([,v])=>v[1]===cat).map(([k,v])=>'<button data-add="'+k+'"><i>'+v[2]+'</i>'+v[0]+'<small style="opacity:.7">'+v[3]+'×'+v[4]+' م</small></button>').join('')+'</div>'
-    +'<div class="h">الأرضية</div><div class="tabs">'+[['plan','🗺️ البلان'],['tile','⬜ سيراميك'],['wood','🟫 باركيه'],['marble','◻️ رخام']].map(([k,t])=>'<button data-floor="'+k+'" class="'+((S.floorStyle||'plan')===k?'on':'')+'">'+t+'</button>').join('')+'</div>'
+    +'<div class="h">الأرضية — '+(S.zoneSel?'<b style="color:#ffd23f">الفراغ المختار</b>':'الشقة كلها')+'</div><div class="tabs">'
+      +'<button data-zall="1" class="'+(S.zoneSel?'':'on')+'">🏠 الشقة كلها</button><button data-zdraw="1" class="'+(S.zDraw?'on':'')+'">📐 حدد فراغ</button>'+(S.zoneSel?'<button data-zdel="1">🗑️ امسح الفراغ</button>':'')+'</div>'
+      +'<div class="tabs">'+[['plan','🗺️ البلان'],['tile','⬜ سيراميك'],['wood','🟫 باركيه'],['marble','◻️ رخام']].filter(([k])=>!(S.zoneSel&&k==='plan')).map(([k,t])=>'<button data-floor="'+k+'" class="'+((S.zoneSel?S.zoneSel.mat:(S.floorStyle||'plan'))===k?'on':'')+'">'+t+'</button>').join('')+'</div>'
+      +(S.zones.length?'<div class="h" style="opacity:.7">'+S.zones.length+' فراغ متحدد — دوس على أى فراغ فى الشقة تختاره</div>':'')
     +'<div class="h">دوس على قطعة تضيفها. عشان تحركها: دوس عليها وانت ضاغط اسحبها لمكانها (بالماوس: اضغط واسحب)، أو استخدم الأسهم ➡️⬅️⬆️⬇️ اللى تحت (كل دوسة ١٠سم).</div>'
     +(S.furn.children.length?'<button data-clear="1">🗑️ شيل العفش كله</button>':'');
   fp.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); S.fcat=b.dataset.cat; renderFp(); });
   fp.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); const g=addF(b.dataset.add); if(g){ select(g); saveLay(); renderFp(); } });
   fp.querySelectorAll('[data-floor]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); setFloor(b.dataset.floor); });
+  { const a=fp.querySelector('[data-zall]'); if(a) a.onclick=()=>{ S.poke&&S.poke(); S.zoneSel=null; if(S.zDraw) zoneCancel(); zonesRedraw(); renderFp(); };
+    const d=fp.querySelector('[data-zdraw]'); if(d) d.onclick=()=>{ S.poke&&S.poke(); if(S.zDraw) zoneCancel(); else zoneStart(); };
+    const x=fp.querySelector('[data-zdel]'); if(x) x.onclick=()=>{ S.poke&&S.poke(); S.zones=S.zones.filter(z=>z!==S.zoneSel); S.zoneSel=null; zonesRedraw(); saveLay(); renderFp(); }; }
   const cl=fp.querySelector('[data-clear]'); if(cl) cl.onclick=()=>{ if(!confirm('تشيل كل العفش؟')) return; fcmd({clearAll:true}); };
 }
 function renderFs(){
@@ -303,7 +351,10 @@ function renderFs(){
 function fcmd(c){
   if(!S||S.dead) return false;
   if(c.add){ if(!S.furnOn) setFurnish(true); const g=addF(c.add); if(!g) return false; select(g); saveLay(); renderFp(); return g.userData.name; }
-  if(c.floor){ if(!S.furnOn) setFurnish(true); setFloor(c.floor); return true; }
+  if(c.floor){ if(!S.furnOn) setFurnish(true); if(c.all){ S.zoneSel=null; if(c.all==='reset'){ S.zones=[]; } zonesRedraw(); } setFloor(c.floor); return true; }
+  if(c.zone==='draw'){ zoneStart(); return true; }
+  if(c.zone==='ok'){ return zoneFinish(); }
+  if(c.zone==='cancel'){ zoneCancel(); return true; }
   if(c.clearAll){ select(null); while(S.furn.children.length){ const g=S.furn.children[0]; S.furn.remove(g); g.traverse(o=>{ if(o.geometry) o.geometry.dispose(); }); } saveLay(); renderFp(); return true; }
   const g=S.sel; if(!g) return false;
   if(c.rot){ g.rotation.y+=THREE.MathUtils.degToRad(c.rot); saveLay(); return true; }
@@ -320,6 +371,7 @@ function fcmd(c){
 function furnishInit(){
   const L=LAY[S.key]||lsGet(S.key)||[]; for(const it of L) addF(it.id,it);
   const fl=LAY[S.key+'|fl']||lsGet(S.key+'|fl'); if(fl&&fl!=='plan') setFloor(fl);
+  S.zones=(LAY[S.key+'|z']||lsGet(S.key+'|z')||[]).filter(z=>z&&Array.isArray(z.pts)&&z.pts.length>=3); zonesRedraw();
   renderFp();
   /* السحب: دوس على قطعة واسحبها على الأرض */
   const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), hit=new THREE.Vector3();
@@ -327,17 +379,21 @@ function furnishInit(){
   const setN=e=>{ const r=S.canvas.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1); ray.setFromCamera(ndc,S.camera); };
   const topOf=o=>{ while(o&&o.parent&&o.parent!==S.furn) o=o.parent; return o&&o.parent===S.furn?o:null; };
   S.canvas.addEventListener('pointerdown',e=>{
-    down={x:e.clientX,y:e.clientY}; if(!S.furnOn) return; setN(e);
+    down={x:e.clientX,y:e.clientY}; if(!S.furnOn||S.zDraw) return; setN(e);
     const h=ray.intersectObjects(S.furn.children,true)[0]; const g=h&&topOf(h.object);
     if(g){ select(g); if(ray.ray.intersectPlane(plane,hit)){ drag={g,dx:g.position.x-hit.x,dz:g.position.z-hit.z,id:e.pointerId}; S.controls.enabled=false; S.canvas.setPointerCapture(e.pointerId); } }
   });
   S.canvas.addEventListener('pointermove',e=>{ if(!drag) return; setN(e); if(ray.ray.intersectPlane(plane,hit)){ drag.g.position.x=snap(hit.x+drag.dx); drag.g.position.z=snap(hit.z+drag.dz); } });
-  const up=e=>{ if(drag){ drag=null; S.controls.enabled=true; saveLay(); }
-    else if(S.furnOn&&down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6&&S.sel){ setN(e); const h=ray.intersectObjects(S.furn.children,true)[0]; if(!h) select(null); }
+  const up=e=>{ const tap=down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<6;
+    if(drag){ drag=null; S.controls.enabled=true; saveLay(); }
+    else if(S.zDraw&&tap){ setN(e); if(ray.ray.intersectPlane(plane,hit)){ const P=S.zDraw.pts; const p=zSnap(hit.x,hit.z);
+        if(P.length>=3&&Math.hypot(P[0][0]-p[0],P[0][1]-p[1])<0.3){ zoneFinish(); } else { P.push(p); drawPreview(); zHint(); } } }
+    else if(S.furnOn&&tap){ setN(e); const h=ray.intersectObjects(S.furn.children,true)[0];
+      if(!h){ if(S.sel) select(null); const zh=ray.intersectObjects(S.zoneG.children.filter(m=>m.isMesh),false)[0]; const nz=zh?zh.object.userData.zone:null; if(nz!==S.zoneSel){ S.zoneSel=nz; zonesRedraw(); renderFp(); } } }
     down=null; };
   S.canvas.addEventListener('pointerup',up); S.canvas.addEventListener('pointercancel',up);
 }
-export function furnishState(){ return S&&!S.dead?{on:!!S.furnOn,sel:S.sel?S.sel.userData.name:null,count:S.furn?S.furn.children.length:0,floor:S.floorStyle||'plan'}:null; }
+export function furnishState(){ return S&&!S.dead?{on:!!S.furnOn,sel:S.sel?S.sel.userData.name:null,count:S.furn?S.furn.children.length:0,floor:S.floorStyle||'plan',zones:(S.zones||[]).map(z=>z.mat),zoneSel:!!S.zoneSel,drawing:S.zDraw?S.zDraw.pts.length:null}:null; }
 export function isOpen(){ return !!(S&&S.ov&&S.ov.classList.contains('open')); }
 export function close(){
   const ov=$('#intOv'); const cb=CB; CB=null;
