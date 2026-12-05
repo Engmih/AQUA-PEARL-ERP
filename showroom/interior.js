@@ -8,7 +8,7 @@
    ===================================================================== */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {CATALOG,CATS,FABRIC,WOOD,build as buildF,recolor} from './furniture.js?v=1.35';
+import {CATALOG,CATS,FABRIC,WOOD,build as buildF,recolor} from './furniture.js?v=1.36';
 
 const BASE=new URL('./apt/',import.meta.url).href;
 const LIVE='https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app/showroom_walls/';
@@ -197,6 +197,7 @@ function build(ov,key,unit,M,s,mask,plan,o){
     setWalls(full){ whT=full?WALL_H:LOW_H; btn('walls').classList.toggle('on',!!full); }, full:true, spin:false};
   S.key=key; S.IG=IG; S.sPx=s; S.Wpx=W; S.Hpx=H; S.furn=furn; S.floor=floor; S.planTex=tex; S.wm=wm; S.hm=hm; S.canvas=canvas; S.poke=o.poke;
   furnishInit();
+  if(o.furnish) setFurnish(true);
   canvas.addEventListener('pointerdown',()=>{ if(S) S.spin=false; if(o.poke) o.poke(); });
   canvas.addEventListener('wheel',()=>{ if(o.poke) o.poke(); },{passive:true});
   ov.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{ if(o.poke) o.poke(); cmd(b.dataset.c); });
@@ -280,7 +281,7 @@ function renderFp(){
   fp.innerHTML='<div class="tabs">'+CATS.map(([k,t])=>'<button data-cat="'+k+'" class="'+(k===cat?'on':'')+'">'+t+'</button>').join('')+'</div>'
     +'<div class="items">'+Object.entries(CATALOG).filter(([,v])=>v[1]===cat).map(([k,v])=>'<button data-add="'+k+'"><i>'+v[2]+'</i>'+v[0]+'<small style="opacity:.7">'+v[3]+'×'+v[4]+' م</small></button>').join('')+'</div>'
     +'<div class="h">الأرضية</div><div class="tabs">'+[['plan','🗺️ البلان'],['tile','⬜ سيراميك'],['wood','🟫 باركيه'],['marble','◻️ رخام']].map(([k,t])=>'<button data-floor="'+k+'" class="'+((S.floorStyle||'plan')===k?'on':'')+'">'+t+'</button>').join('')+'</div>'
-    +'<div class="h">دوس على قطعة تضيفها، وبعدين اسحبها بصباعك لمكانها. دوس على أى قطعة فى الشقة تختارها.</div>'
+    +'<div class="h">دوس على قطعة تضيفها. عشان تحركها: دوس عليها وانت ضاغط اسحبها لمكانها (بالماوس: اضغط واسحب)، أو استخدم الأسهم ➡️⬅️⬆️⬇️ اللى تحت (كل دوسة ١٠سم).</div>'
     +(S.furn.children.length?'<button data-clear="1">🗑️ شيل العفش كله</button>':'');
   fp.querySelectorAll('[data-cat]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); S.fcat=b.dataset.cat; renderFp(); });
   fp.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); const g=addF(b.dataset.add); if(g){ select(g); saveLay(); renderFp(); } });
@@ -292,9 +293,10 @@ function renderFs(){
   if(!g){ fs.classList.remove('on'); fs.innerHTML=''; return; }
   const C=CATALOG[g.userData.fid], pal=C[8]==='fabric'?FABRIC:WOOD, pal2=C[8]==='fabric'?WOOD:FABRIC;
   const sw=(slot,P)=>'<span class="sw"><small>'+(slot==='main'?(C[8]==='fabric'?'القماش':'الخشب'):(C[8]==='fabric'?'الأرجل':'التانى'))+'</small>'+P.map(([n,h])=>'<span title="'+n+'" data-sl="'+slot+'" data-hx="'+h+'" style="background:'+h+'" class="'+(g.userData.colors[slot]===h?'on':'')+'"></span>').join('')+'</span>';
-  fs.innerHTML='<b>'+C[2]+' '+C[0]+'</b><button data-d="deselect">✔</button><button class="del" data-d="del">🗑️</button><button data-d="dup">📋 تكرار</button><button data-r="-15">⟲</button><button data-r="15">⟳</button><button data-r="90">↻ ٩٠°</button>'+sw('main',pal)+sw('acc',pal2);
+  fs.innerHTML='<b>'+C[2]+' '+C[0]+'</b><button data-d="deselect">✔</button><button class="del" data-d="del">🗑️</button><button data-d="dup">📋 تكرار</button><button data-m="right" title="يمين">➡️</button><button data-m="left" title="شمال">⬅️</button><button data-m="up" title="لقدام">⬆️</button><button data-m="down" title="لورا">⬇️</button><button data-r="-15">⟲</button><button data-r="15">⟳</button><button data-r="90">↻ ٩٠°</button>'+sw('main',pal)+sw('acc',pal2);
   fs.classList.add('on');
   fs.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); fcmd({rot:+b.dataset.r}); });
+  fs.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); fcmd({move:b.dataset.m,step:0.1}); });
   fs.querySelectorAll('[data-sl]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); fcmd({color:{slot:b.dataset.sl,hex:b.dataset.hx}}); });
   fs.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ S.poke&&S.poke(); fcmd({[b.dataset.d]:true}); });
 }
