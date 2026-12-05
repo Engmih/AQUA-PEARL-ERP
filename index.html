@@ -5434,7 +5434,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.35';
+const APP_VER  = 'v62.36';
 const APP_BUILD= '2026-12-05';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -5822,6 +5822,9 @@ const SCREENS=[
 const SESSION_KEY='aquaPearlERP_session';
 let CURRENT_USER=null;
 function findUser(id){return (DB.users||[]).find(u=>u.id===id);}
+/* v62.36 — هل المستخدم الحالى (موظف) معاه بوابة معيّنة؟ */
+function apHasPerm(p){ return !!(CURRENT_USER&&!AP_CLIENT&&!(typeof AP_PARTNER!=='undefined'&&AP_PARTNER)&&(CURRENT_USER.admin||(CURRENT_USER.perms||[]).includes(p))); }
+window.apHasPerm=apHasPerm;
 function isAdmin(){
   if(!(CURRENT_USER&&CURRENT_USER.admin)) return false;
   /* v63: فى الوضع السحابى لا يكون مديرًا إلا صاحب بريد المدير */
@@ -5838,7 +5841,7 @@ function allowed(id){
   if(AP_CLIENT) return id==='customerFile';
   /* v61.20: الشريك لا يمر عبر nav أصلًا — شاشاته تُرسم مباشرة */
   if(typeof AP_PARTNER!=='undefined'&&AP_PARTNER) return false;
-  if(id==='showroomAdm') return isAdmin();   /* v62.27: داشبورد الشوروم — المدير صاحب السحابة بس */
+  if(id==='showroomAdm') return isAdmin()||(CURRENT_USER.perms||[]).includes('showroomAdm');   /* v62.36: المدير أو موظف معاه صلاحية الشوروم */
   if(CURRENT_USER.admin)return true;
   if(id==='settings'||id==='usage')return false; // الإعدادات وسجل الاستخدام للمدير فقط
   /* v61.37: قاعدة العملاء وملف العميل للمدير وحده — الموظف لا يراهما إطلاقًا،
@@ -7567,7 +7570,7 @@ function renderSettings(){
     <label class="gray-note" style="display:block;margin-bottom:6px">البوابات المسموحة للمستخدم الجديد (الرئيسية متاحة دائمًا — الإعدادات للمدير فقط):</label>
     <div class="perm-list" id="nuPerms">
       <label><input type="checkbox" value="dashStats"> 📊 أرقام لوحة التحكم</label>
-      ${SCREENS.filter(([id])=>!['dashboard','settings','customers','wallets','news','showroomAdm'].includes(id)).map(([id,lb])=>`<label><input type="checkbox" value="${id}"> ${lb}</label>`).join('')}
+      ${SCREENS.filter(([id])=>!['dashboard','settings','customers','wallets','news'].includes(id)).map(([id,lb])=>`<label><input type="checkbox" value="${id}"> ${lb}</label>`).join('')}
       <span class="gray-note" style="flex:1 0 100%">👥 قاعدة العملاء للمدير وحده — مش بتتمنح لأى موظف.</span>
     </div></div>
     <h3 style="margin-top:14px">🔑 تغيير كلمة سر المدير</h3>
@@ -8716,7 +8719,7 @@ function editUser(id){
   if(!isAdmin()){toast('للمدير فقط 🔒','err');return;}
   const perms=u.perms||[];
   const opts=[['dashStats','📊 أرقام لوحة التحكم']]
-    .concat(SCREENS.filter(([k])=>!['dashboard','settings','customers','wallets','news','showroomAdm'].includes(k)))
+    .concat(SCREENS.filter(([k])=>!['dashboard','settings','customers','wallets','news'].includes(k)))
     .map(([k,lb])=>`<label><input type="checkbox" value="${k}" ${perms.includes(k)?'checked':''}> ${lb}</label>`).join('');
   const html=`<div class="grid g2" style="margin-bottom:10px">
       <div class="form-row"><label>👤 اسم المستخدم</label><input id="euName" value="${esc(u.name)}"></div>
@@ -13778,6 +13781,7 @@ const AP_GUIDE={
   ['🏠 لوحة التحكم','أرقام المشروع كاملة. كل كارت بيفتح الشاشة اللى وراه.'],
   ['🟢 تعديل الوحدات المتاحة','لو الحفظ اتوقف، بيظهر صندوق جوّه الشاشة بكل الأخطاء، وجنب كل خطأ زرار «↪️ روح للصف» بينزّلك على الصف الغلطان ويلوّنه بالأحمر — حتى لو كان مخفى بفلتر، الفلتر بيتشال لوحده. قبل كده كانت القايمة بتروح لمعاينة الطباعة ولو اتقفلت ما كنتش تعرف الخطأ إيه.'],
   ['🏢 عرض وحدة — صف نظام التشطيب','الصف بقى أربع كروت: الباقة المختارة · سعر متر التشطيب · «سعر متر الوحدة» · قيمة التشطيب. «سعر متر الوحدة» بيتاخد من حقل سعر المتر اللى بتدخله فى «تعديل الوحدات المتاحة»، ولو فاضى بيتحسب لوحده (سعر الوحدة ÷ المساحة). وعشان الأربعة يدخلوا فى سطر واحد: «ج.م» اتشالت من كروت الصف ده، ومعادلة قيمة التشطيب بقت سطر صغير فوق الرقم «150 × 11,000» من غير «م²» ولا علامة «=». ومحتوى كل كارت متوسّط جوّه نفسه والأربعة بنفس الارتفاع. ده ظاهر فى الشاشة والطباعة والـPDF والمعاينة — نفس الشكل فى الأربعة.'],
+  ['🏙️ صلاحية الشوروم للموظف','من الإعدادات ← المستخدمين ← ✏️ تعديل الموظف ← علّم «🏙️ الشوروم» فى البوابات المسموحة ← حفظ. الموظف ده هيشوف تاب الشوروم ويقدر يعمل فيه كل حاجة زى المدير: الأسئلة والإجابات، سجل أسئلة العملاء، 🧱 حيطان الشقق، 🏠 أماكن الشقق، 📍 أماكن مستر بيرل، ونشر الوحدات — من غير ما يشوف أى حاجة تانية غير البوابات اللى انت مديهاله. السيستم بيحدّث لستة «موظفين الشوروم» فى السحابة لوحده مع كل حفظ، وقواعد Firebase بتسمح لهم بالكتابة فى الشوروم بس.'],
   ['🛋️ فرش الشقة 3D','جوه «🏠 الشقة 3D» دوس «🛋️ افرش»: بتظهر لستة العفش (الريسبشن، السفرة، النوم، المطبخ، الحمام — ٢٦ قطعة بمقاساتها الحقيقية). دوس على قطعة تتحط جوه الشقة، واسحبها بصباعك لمكانها. دوس على أى قطعة تختارها: ⟲ ⟳ للف ١٥ درجة، ↻ ٩٠ درجة، ألوان القماش أو الخشب والأرجل، 📋 تكرار، 🗑️ مسح. والأرضية: البلان أو سيراميك أو باركيه أو رخام. الحيطان بتوطى لوحدها وانت بتفرش. وبالصوت لمستر بيرل: «افرش الشقة»، «حط كنبة / سرير / سفرة / تلفزيون…»، «حركها يمين / شمال / قدام / ورا» (و«شوية» أو «متر»)، «لفها» أو «لفها شوية»، «خليها لون كحلى»، «كرر»، «امسحها»، «خلى الأرضية باركيه»، «شيل العفش كله»، «خلصت الفرش». الفرش بيفضل محفوظ على نفس الجهاز لما تقفل وتفتح الشقة تانى. اللى جاى: فرش مقترح بضغطة، والفرش يطلع صفحة تالتة فى عرض الـQR.'],
   ['🏠 الشقة 3D من جوه + 🧱 تصحيح الحيطان','فى الشوروم، شاشة أى وحدة فيها زرار «🏠 ادخل الشقة 3D»: الشقة بتتبنى من البلان الأصلى بالمقاس الحقيقى (الحيطان والأرضية)، وتقدر تلفها وتقرّب بصباعك، وزرار «🔝 من فوق» و«🧭 3D» و«🧱 الحيطان» (توطّى الحيطان عشان تشوف أحسن). وبالصوت: «ادخل الشقة من جوه»، «من فوق»، «لف»، «وطّى الحيطان»، «اقفل». الحيطان اتطلعت أوتوماتيك من ملفات الـPDF، ولو فيه بلان محتاج تصحيح: داش بورد الشوروم ← «🧱 حيطان الشقق» ← اختار البلان ← 🖌️ ارسم الحيطة الناقصة (لو وقفت بصباعك ثابت نص ثانية الخط بيتعدل مستقيم، وأفقى أو رأسى لو قريب منهم)، و🟦 «جلسة / بار» بترسم حيطة واطية ارتفاعها ٣٠٪ من الحيطة لجلسات الشبابيك وبارات المطابخ الأمريكانى، أو 🧽 امسح اللى مش حيطة، و📏 المقاس: دوس على أول وآخر حاجة مقاسها معروف (زى عرض أوضة من جدول المقاسات) وقول كام متر ← «👁️ شوف 3D» للمعاينة ← «💾 حفظ ← اللى بعده» (بيروح للسحابة لكل الشاشات ويفتحلك البلان اللى بعده على طول). «↺ الأصل» بيرجّع اللى اتطلع أوتوماتيك. ده المرحلة الأولى من الفرش — اللى جاى: كتالوج العفش وترتيبه بالصوت واللمس.'],
   ['🤖 مستر بيرل للموظفين والإدارة','مستر بيرل فى حساب الموظف والمدير بقى زى بتاع الشوروم: يعرف الوحدات المتاحة بأسعارها. قوله «عايز شقة ١٥٠ متر» فيسألك خطوة خطوة: المرحلة الأولى نص تشطيب ولا التانية المتشطبة بالتكييف المركزى ← الإطلالات المتاحة للمساحة دى ← الأدوار المتاحة ← لحد الشقة بالظبط، ولو حاجة مش متاحة بيعرض بدايل قريبة (مساحات قريبة أو المرحلة التانية أو إطلالة تانية). وتقدر تقوله رقم الوحدة على طول («B06-102» أو «شقة ١٠٢ فى عمارة ٦»). بعدها يحسب الدفع بالكلام (كاش/تقسيط، المقدم، السنين، الباقة)، ولما النظام يستقر يسأل «مناسب؟» وبعدها «تحب أعملك QR؟» للعميل. فيه زرار «📄 افتح عرض الوحدة» بيفتح «عرض وحدة» بنفس الحسبة. مستر بيرل بتاع العميل والشريك زى ما هو من غير أى تغيير.'],
@@ -14726,7 +14730,7 @@ function apUseRoleLb(r){
 let AP_SR_MSG=false;
 function renderShowroomAdm(){
   const box=$('#scr-showroomAdm'); if(!box) return;
-  if(!isAdmin()){ box.innerHTML='<h2 class="screen-title">🏙️ الشوروم</h2><p class="gray-note">الشاشة دى للمدير بس.</p>'; return; }
+  if(!isAdmin()&&!apHasPerm('showroomAdm')){ box.innerHTML='<h2 class="screen-title">🏙️ الشوروم</h2><p class="gray-note">الشاشة دى محتاجة صلاحية «🏙️ الشوروم».</p>'; return; }
   box.innerHTML='<h2 class="screen-title">🏙️ الشوروم</h2>'
     +'<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px">'
     +'<div id="srAdmInfo" class="gray-note">⏳ بيحمّل الحالة…</div>'
@@ -17505,7 +17509,7 @@ function apHash(str){
 }
 /* ---- تجهيز خرائط الصلاحيات التى يرفعها المدير ---- */
 function apAccessMaps(){
-  const staff={}, clients={}, partners={};
+  const staff={}, clients={}, partners={}, srStaff={};
   (DB.users||[]).forEach(u=>{
     const em=String(u.email||'').trim(); if(!em) return;
     if(u.client){
@@ -17525,13 +17529,14 @@ function apAccessMaps(){
       partners[apMailKey(em)]={name:nm,partnerId:u.partnerId,slice:sl};
     }else{
       staff[apMailKey(em)]=true;
+      if((u.perms||[]).includes('showroomAdm')) srStaff[apMailKey(em)]=true;   /* v62.36: موظفين الشوروم (قواعد Firebase بتقراها) */
     }
   });
   try{
     const c=(typeof window.apCloudCfg==='function')?window.apCloudCfg():null;
     if(c&&c.adminEmail) staff[apMailKey(c.adminEmail)]=true;
   }catch(e){}
-  return {staff,clients,partners};
+  return {staff,clients,partners,srStaff};
 }
 /* ---- تحميل نسخة العميل فى المتصفح ---- */
 window.apAdoptClientDB=function(obj,info){
@@ -22055,6 +22060,9 @@ function apSetAttUrl(key,url){
       cloudUser.email.toLowerCase() === adminEmail());
   }
   window.apIsCloudAdmin = isCloudAdmin;
+  /* v62.36 — المدير أو موظف معاه صلاحية «🏙️ الشوروم» */
+  function canShowroom() { return isCloudAdmin() || !!(cloudUser && cloudUser.email && typeof window.apHasPerm === 'function' && window.apHasPerm('showroomAdm')); }
+  window.apCanShowroom = canShowroom;
   window.apCloudOn = () => !!(rtdb && cloudUser);
   window.apCloudEmail = () => (cloudUser && cloudUser.email) || '';
 
@@ -22259,6 +22267,7 @@ function apSetAttUrl(key,url){
     try {
       const m = window.apAccessMaps();
       await rtdb.ref('staffmail').set(m.staff);
+      try { await rtdb.ref('showroom_staff').set(m.srStaff || {}); } catch (e) {}   /* v62.36 */
       for (const k of Object.keys(m.clients)) {
         const c = m.clients[k];
         const json = JSON.stringify(c.slice);
@@ -22512,9 +22521,9 @@ function apSetAttUrl(key,url){
      بيتنشر للمتاح بس — المباع بيظهر «مباع» من غير سعره.
      بتتكتب لما تتغيّر فعلاً، وأى فشل هنا مابيأثّرش على الحفظ نفسه. */
   let apShowSig = '';
-  async function apPublishShowroom() {
+  async function apPublishShowroom(force) {
     try {
-      if (!rtdb || !isCloudAdmin()) return;
+      if (!rtdb || !(isCloudAdmin() || (force && canShowroom()))) return;
       const D = window.apGetDB(); const U = (D && D.units) || [];
       const rows = U.map(u => {
         const st = u.status === 'available' ? 'a' : (u.status === 'reserved' ? 'r' : 's');
@@ -22539,7 +22548,7 @@ function apSetAttUrl(key,url){
       avail: Array.isArray(v.units) ? v.units.filter(u => u && u.s === 'a').length : 0, views: v.views ? Object.keys(v.views).length : 0, places: v.places ? Object.keys(v.places).length : 0, faq: v.faq ? Object.keys(v.faq).length : 0 };
   };
   window.apShowroomViewSet = async function (key, pt) {
-    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم');
     if (!/^[A-Za-z0-9]{2,8}\|[0-9]{1,3}$/.test(String(key || ''))) throw new Error('مفتاح غلط');
     const ref = rtdb.ref('showroom/views/' + key);
     if (pt == null) return ref.remove();
@@ -22548,7 +22557,7 @@ function apSetAttUrl(key,url){
   };
   /* v62.33 — تصحيح حيطان الشقق 3D (ماسك PNG + المقاس بالبكسل/متر) — مسار منفصل عشان مايتقلش showroom.json */
   window.apShowroomWallSet = async function (key, d) {
-    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم');
     if (!/^(FF|SF)_[0-9]{1,3}$/.test(String(key || ''))) throw new Error('بلان غلط');
     const ref = rtdb.ref('showroom_walls/' + key);
     if (d == null) return ref.remove();
@@ -22559,7 +22568,7 @@ function apSetAttUrl(key,url){
   };
   /* v62.28 — أماكن مستر بيرل: اسم + مكان + شرح المدير + الصياغة اللى هيقولها */
   window.apShowroomPlaceSet = async function (id, d) {
-    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم');
     if (!/^p[0-9a-z]{4,16}$/.test(String(id || ''))) throw new Error('رقم مكان غلط');
     const ref = rtdb.ref('showroom/places/' + id);
     if (d == null) return ref.remove();
@@ -22586,12 +22595,12 @@ function apSetAttUrl(key,url){
       fetch(base + '/showroom_qlog.json', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q: t, src: 'app', at: { '.sv': 'timestamp' } }) }).catch(function () {});
     } catch (e) {}
   };
-  window.apQLogList = async function () { if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط'); return (await rtdb.ref('showroom_qlog').orderByChild('at').limitToLast(2000).get()).val() || {}; };
-  window.apQLogMark = async function (ids, faqId) { if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط'); const u = {}; ids.forEach(id => { if (/^[-A-Za-z0-9_]{6,40}$/.test(id)) u[id + '/faq'] = faqId || null; }); return rtdb.ref('showroom_qlog').update(u); };
-  window.apQLogDel = async function (ids) { if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط'); const u = {}; ids.forEach(id => { if (/^[-A-Za-z0-9_]{6,40}$/.test(id)) u[id] = null; }); return rtdb.ref('showroom_qlog').update(u); };
+  window.apQLogList = async function () { if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم'); return (await rtdb.ref('showroom_qlog').orderByChild('at').limitToLast(2000).get()).val() || {}; };
+  window.apQLogMark = async function (ids, faqId) { if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم'); const u = {}; ids.forEach(id => { if (/^[-A-Za-z0-9_]{6,40}$/.test(id)) u[id + '/faq'] = faqId || null; }); return rtdb.ref('showroom_qlog').update(u); };
+  window.apQLogDel = async function (ids) { if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم'); const u = {}; ids.forEach(id => { if (/^[-A-Za-z0-9_]{6,40}$/.test(id)) u[id] = null; }); return rtdb.ref('showroom_qlog').update(u); };
   window.apShowroomFaqList = async function () { if (!rtdb) throw new Error('السحابة مش مهيأة'); return (await rtdb.ref('showroom/faq').get()).val() || {}; };
   window.apShowroomFaqSet = async function (id, d) {
-    if (!rtdb || !isCloudAdmin()) throw new Error('للمدير فقط');
+    if (!rtdb || !canShowroom()) throw new Error('محتاج صلاحية الشوروم');
     if (!/^q[0-9a-z]{4,16}$/.test(String(id || ''))) throw new Error('رقم سؤال غلط');
     const ref = rtdb.ref('showroom/faq/' + id);
     if (d == null) return ref.remove();
@@ -22599,7 +22608,7 @@ function apSetAttUrl(key,url){
     if (!o.q || !o.a) throw new Error('السؤال والإجابة مطلوبين');
     return ref.set(o);
   };
-  window.apShowroomPublishNow = async function () { apShowSig = ''; await apPublishShowroom(); };
+  window.apShowroomPublishNow = async function () { apShowSig = ''; await apPublishShowroom(true); };
 
   /* ---------------- الرفع الأول ---------------- */
   window.apCloudSeed = async function () {
