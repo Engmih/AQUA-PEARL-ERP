@@ -11,7 +11,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
 const BASE=new URL('./apt/',import.meta.url).href;
 const LIVE='https://aqua-pearl-default-rtdb.europe-west1.firebasedatabase.app/showroom_walls/';
-const WALL_H=2.8, LOW_H=1.0;
+const WALL_H=2.8, LOW_H=1.0, SILL_H=WALL_H*0.3;   /* الحيطة الزرقا = ٣٠٪ من ارتفاع الحيطة */
 const RN={reception:'الريسبشن',terrace:'التراس','master bedroom':'غرفة الماستر',bathroom:'حمام',kitchen:'المطبخ',corridor:'الطرقة',garden:'الجنينة',dressing:'دريسنج',laundry:'غسيل',living:'المعيشة',dining:'السفرة',toilet:'تواليت','guest toilet':'تواليت ضيوف','maid room':'غرفة خدمة',store:'مخزن',balcony:'بلكونة'};
 const roomAr=n=>{ const k=String(n||'').toLowerCase().replace(/\s+/g,' ').trim(); const m=k.match(/^bedroom\s*(\d*)$/); if(m) return 'غرفة نوم'+(m[1]?' '+m[1]:''); return RN[k]||n; };
 
@@ -43,12 +43,12 @@ function css(){
 function loadImg(src){ return new Promise((res,rej)=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=src; }); }
 
 /* ماسك → شبكة حيطان بخلايا ~٣سم → مستطيلات (دمج جشع) */
-function wallRects(img,s){
+function wallRects(img,s,ch){ ch=ch||0;   /* ch: 0 = الحيطان (أحمر)، 2 = جلسات الشبابيك وبارات المطابخ (أزرق) */
   const w=img.naturalWidth,h=img.naturalHeight, cv=document.createElement('canvas'); cv.width=w; cv.height=h;
   const cx=cv.getContext('2d',{willReadFrequently:true}); cx.drawImage(img,0,0); const D=cx.getImageData(0,0,w,h).data;
   const f=Math.max(1,Math.round(s*0.03)), gw=Math.ceil(w/f), gh=Math.ceil(h/f), G=new Uint8Array(gw*gh);
   for(let gy=0;gy<gh;gy++) for(let gx=0;gx<gw;gx++){ let n=0,t=0;
-    for(let y=gy*f;y<Math.min(h,gy*f+f);y++) for(let x=gx*f;x<Math.min(w,gx*f+f);x++){ t++; if(D[(y*w+x)*4]>127) n++; }
+    for(let y=gy*f;y<Math.min(h,gy*f+f);y++) for(let x=gx*f;x<Math.min(w,gx*f+f);x++){ t++; if(D[(y*w+x)*4+ch]>127) n++; }
     G[gy*gw+gx]=n*2.5>=t?1:0; }
   const R=[], U=new Uint8Array(gw*gh);
   for(let y=0;y<gh;y++) for(let x=0;x<gw;x++){ const i=y*gw+x; if(!G[i]||U[i]) continue;
@@ -125,6 +125,11 @@ function build(ov,key,unit,M,s,mask,plan,o){
   const topm=new THREE.Mesh(gt,new THREE.MeshStandardMaterial({color:0x2f3640,roughness:0.7}));
   side.castShadow=true; side.receiveShadow=true; topm.castShadow=true;
   walls.add(side,topm); walls.scale.y=WALL_H; scene.add(walls);
+  /* v1.34: الحيطان الواطية (جلسة شباك / بار مطبخ أمريكانى) */
+  const lr=wallRects(mask,s,2);
+  if(lr.length){ const [ls,lt]=boxesGeo(lr,s,W,H,SILL_H);
+    const lm=new THREE.Mesh(ls,new THREE.MeshStandardMaterial({color:0xe9e3d8,roughness:0.8})), lc=new THREE.Mesh(lt,new THREE.MeshStandardMaterial({color:0x8a8f96,roughness:0.5}));
+    lm.castShadow=lm.receiveShadow=true; lc.castShadow=true; scene.add(lm,lc); }
   /* أسماء الأوض */
   const labels=[];
   for(const r of (o.labels?(M.rooms||[]):[])){ if(!r.name) continue;   /* أسماء الأوض مكتوبة على البلان نفسه — اللابلز للمراحل الجاية */ const d=document.createElement('div'); d.className='lbl'; d.textContent=roomAr(r.name); ov.appendChild(d);

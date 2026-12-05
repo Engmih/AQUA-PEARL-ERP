@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.33';
+const V='?v=1.34';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -581,14 +581,17 @@ function openPicked(u){
     const tx='دى الوحدة '+u.b+'-'+u.n+'، '+nf.format(u.a)+' متر فى الدور '+(FL[u.f]||'')+'، '+viewName(u.v)+pr+st+'.'+(u.s==='a'?' تحب تشوف الفيو منها، ولا نحسب الدفع؟':' تحب أوريك شقة متاحة شبهها؟'); say(tx,{pose:'open',spoken:tx.replace(/B0?(\d+)-(\d+)/g,'بى $1 شقة $2').replace(/B0?(\d+)/g,'بى $1')});
   },b?1400:200);
 }
+const shqN=n=>n===1?'شقة واحدة':n===2?'شقتين':n<=10?nf.format(n)+' شقق':nf.format(n)+' شقة';
 function selectFlow(q,r){
   const t=' '+norm(q)+' ';
-  let num=null, m=t.match(/b\s*0*(\d{1,3})\s*-\s*(\d{2,4})/); if(m){ r.bld=+m[1]; num=m[2]; }
+  let num=null, exB=null, m=t.match(/b\s*0*(\d{1,3})\s*([ab])?\s*-\s*(\d{2,4})/); if(m){ r.bld=+m[1]; num=m[3]; if(m[2]){ exB='B'+String(m[1]).padStart(2,'0')+m[2].toUpperCase(); r.bldCode=exB; } }
   if(!num){ m=t.match(/(?:شقه|وحده|رقم|unit)\s*(?:رقم\s*)?(\d{2,4})(?!\s*(?:متر|م2|الف|مليون))/); if(m) num=m[1]; }
+  if(!num&&!SEL.cands&&SR.selected&&SR.selected()){ const d=t.match(/^\s*(?:رقم|شقه|وحده)?\s*(\d{1,4})\s*$/); if(d) num=d[1]; }   /* v1.34: العمارة مفتوحة → «٣٢» لوحدها = رقم شقة فيها */
   const pick=/الشقه اللي|الوحده اللي|شقه في|وحده في|الشقه في|الوحده في|عايز شقه في|عايز الشقه|عايز اشوف شقه في/.test(t);
   if(num&&r.bld==null&&!r.bldCode&&SR.selected&&SR.selected()){ const sb=SR.selected(); r.bldCode=sb.code; }
   const hasB=r.bld!=null||!!r.bldCode;
-  const cont=SEL.cands&&(r.view||r.floor!=null||r.area||num||/الاولي|التانيه|التالته|الرابعه|الاخيره|دي\s/.test(t)||/^\s*\d{2,4}\s*$/.test(t));
+  if(!num&&hasB&&SEL.cands&&SEL.cands.length&&SEL.cands.every(u=>String(u.n)===String(SEL.cands[0].n))) num=String(SEL.cands[0].n);   /* «فى عمارة ٢» بعد ما سألنا رقم ٣٢ فى أنهى عمارة */
+  const cont=SEL.cands&&(r.view||r.floor!=null||r.area||num||/b\s*0*\d{1,2}\s*[ab]/.test(t)||/الاولي|التانيه|التالته|الرابعه|الاخيره|دي\s/.test(t)||/^\s*\d{2,4}\s*$/.test(t));
   if(!(num||(hasB&&pick)||cont)) return false;
   if(cont&&!num){ const d=t.match(/^\s*(\d{2,4})\s*$/); if(d) num=d[1]; }
   let L;
@@ -599,20 +602,28 @@ function selectFlow(q,r){
       if(!bb){ say('مش لاقى عمارة بالرقم ده. قولّى مثلاً عمارة ٧ أو B07.',{pose:'think'}); return true; } SEL.b=bb; L=L.filter(u=>bb.units.indexOf(u.b)>=0); }
     if(!num) L=L.filter(u=>u.s==='a'); SEL.base=L.slice(); }
   if(cont&&SEL.listed&&!num&&!r.view&&r.floor==null&&!r.area){ L=SEL.listed.slice(); }
+  if(cont&&SEL.listed){ const cm=t.match(/b\s*0*(\d{1,2})\s*([ab])\s*-?\s*(\d{2,4})?/)||t.match(/(?:^|\s)(a|b)(?:\s|$)/);
+    if(cm){ const letter=(cm[2]||cm[1]).toUpperCase(); const hit=SEL.listed.filter(u=>String(u.b).toUpperCase().endsWith(letter)); if(hit.length===1){ openPicked(hit[0]); return true; } } }
   if(cont&&SEL.listed){ const ord={'الاولي':0,'التانيه':1,'التالته':2,'الرابعه':3}; for(const k in ord) if(t.includes(k)&&SEL.listed[ord[k]]) L=[SEL.listed[ord[k]]]; if(t.includes('الاخيره')) L=[SEL.listed[SEL.listed.length-1]]; }
+  if(exB) L=L.filter(u=>String(u.b).toUpperCase()===exB);
   if(num) L=L.filter(u=>String(u.n)===String(num)||String(u.n).replace(/^0+/,'')===String(num).replace(/^0+/,''));
   if(r.view) L=L.filter(u=>viewMatch(u.v,r.view));
   if(r.floor!=null) L=L.filter(u=>u.f===r.floor);
   if(r.area) L=L.filter(u=>Math.abs((u.a||0)-r.area)<=4);
   if(!L.length){ say(num?'مش لاقى وحدة بالرقم ده'+(SEL.b?' فى عمارة '+SEL.b.code:'')+'. قولّى رقم العمارة ورقم الشقة، زى «شقة ١٠٢ فى عمارة ٦».':'مفيش شقة متاحة بالمواصفات دى'+(SEL.b?' فى عمارة '+SEL.b.code:'')+'. تحب أدوّرلك على حاجة قريبة؟',{pose:'think'}); return true; }
-  if(L.length>1&&num&&!hasB&&!SEL.b){ SEL.cands=L; const bs=[...new Set(L.map(u=>u.b))]; say('فيه وحدة رقم '+num+' فى أكتر من عمارة: '+bs.join(' و')+'. فى أنهى عمارة؟',{pose:'think'}); return true; }
+  /* v1.34: رقم شقة متكرر (زى ٣٢ فى B01A وB01B) → نعرض الشقق نفسها بكودها ومواصفاتها ونسأل أنهى واحدة — مش نسأل عن الإطلالة */
+  if(L.length>3&&num&&!hasB){ SEL.cands=L; SEL.listed=null; const bs=[...new Set(L.map(u=>u.b))];
+    say('فيه شقة رقم '+num+' فى '+nf.format(bs.length)+' عمارات: '+bs.join(' و')+'. فى أنهى عمارة؟',{pose:'think'}); return true; }
+  if(L.length>1&&num){ SEL.cands=L; SEL.base=L.slice(); SEL.listed=L.slice(0,6); SEL.crit={};
+    const b0=SEL.b||bldOf(L[0].b); if(b0){ try{ goTo(b0,L[0].f,L); }catch(e){} }
+    say('فيه '+shqN(L.length)+' رقم '+num+': '+SEL.listed.map(u=>u.b+'-'+u.n+' '+nf.format(u.a)+' متر '+viewName(u.v)+(u.s!=='a'?' (مش متاحة)':(u.p?' بـ '+moneyAr(u.p):''))).join('، و')+'. أنهى واحدة؟',{pose:'open'}); return true; }
   if(L.length===1){ openPicked(L[0]); return true; }
   SEL.cands=L; SEL.listed=null; const b=SEL.b||bldOf(L[0].b); if(b){ try{ goTo(b,null,L); }catch(e){} }
   const cnt=(arr,key)=>{ const c=new Map(); arr.forEach(u=>{ const k=key(u); c.set(k,(c.get(k)||0)+1); }); return c; };
   const vs=cnt(L,u=>viewName(u.v)), fs=cnt(L,u=>u.f), as=cnt(L,u=>u.a);   /* لو الإطلالة اتحددت مانسألش عنها تانى (حتى لو فيه ناصية) */
   const where=b?' فى عمارة '+b.code:'';
-  if(vs.size>1&&r.view==null){ say('عندنا '+nf.format(L.length)+' شقق متاحة'+where+': '+[...vs].map(([k,n])=>nf.format(n)+' '+k).join('، و')+'. تحب أنهى إطلالة؟',{pose:'open'}); return true; }
-  if(fs.size>1&&r.floor==null){ say('فيه '+nf.format(L.length)+' شقق'+where+': '+[...fs].sort((a,c)=>a[0]-c[0]).map(([f,n])=>nf.format(n)+' فى الدور '+FL[f]).join('، و')+'. تحب أنهى دور؟',{pose:'open'}); return true; }
+  if(vs.size>1&&r.view==null){ say('عندنا '+shqN(L.length)+' متاحة'+where+': '+[...vs].map(([k,n])=>nf.format(n)+' '+k).join('، و')+'. تحب أنهى إطلالة؟',{pose:'open'}); return true; }
+  if(fs.size>1&&r.floor==null){ say('فيه '+shqN(L.length)+where+': '+[...fs].sort((a,c)=>a[0]-c[0]).map(([f,n])=>nf.format(n)+' فى الدور '+FL[f]).join('، و')+'. تحب أنهى دور؟',{pose:'open'}); return true; }
   if(as.size>1&&!r.area&&L.length>4){ say('المساحات المتاحة'+where+': '+[...as].sort((a,c)=>a[0]-c[0]).map(([a,n])=>nf.format(a)+' متر').join('، و')+'. تحب أنهى مساحة؟',{pose:'open'}); return true; }
   SEL.listed=L.slice(0,5);
   say('عندنا '+SEL.listed.map((u,i)=>'شقة '+u.n+' '+nf.format(u.a)+' متر'+(u.p?' بـ '+moneyAr(u.p):'')).join('، و')+'. أنهى واحدة؟ قولّى رقمها.',{pose:'open'}); return true;
