@@ -9,7 +9,7 @@
 (function(){
 'use strict';
 const BASE=(document.currentScript&&document.currentScript.src.replace(/pearl\.js.*$/,''))||'pearl/';
-const V='?v=1.32';
+const V='?v=1.33';
 /* المرحلة التانية: المخ على كلاودفلير (functions/pearl.js). لو مش متركّب لسه بيرجع للردود الجاهزة */
 if(!('PEARL_AI_URL' in window)) window.PEARL_AI_URL='../pearl';
 const POSES=['idle','talk','laugh','pointR','pointL','wave','open','think','thumbs','tap','surprised'];
@@ -84,7 +84,7 @@ document.body.appendChild(bar);
 const CHIPS=[['🎬 اشرحلى المشروع','اشرحلى المشروع'],['إنت مين؟','إنت مين؟']];
 CHIPS.forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip gen'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
 /* v1.28: أيقونات الوحدة المفتوحة */
-[['💰 بكام؟','الوحدة دى بكام'],['🗓️ عايز أقسط','عايز أقسط'],['💵 كاش','عايز أدفع كاش'],['🎨 باقات التشطيب','إيه باقات التشطيب'],['📱 QR بالعرض','اعملى QR بالوحدة دى']].forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip unitc'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
+[['💰 بكام؟','الوحدة دى بكام'],['🗓️ عايز أقسط','عايز أقسط'],['💵 كاش','عايز أدفع كاش'],['🎨 باقات التشطيب','إيه باقات التشطيب'],['🏠 الشقة 3D','ادخل الشقة من جوه'],['📱 QR بالعرض','اعملى QR بالوحدة دى']].forEach(([t,q])=>{ const b=document.createElement('button'); b.className='pChip unitc'; b.textContent=t; b.onclick=()=>{ SR&&SR.poke(); ask(q); }; bar.appendChild(b); });
 document.documentElement.style.setProperty('--legendL','calc(var(--pw, 300px) * 0 + 16px)');
 const legend=document.getElementById('legend'); if(legend) legend.style.display='none';
 
@@ -627,6 +627,24 @@ function commandFlow(q){
   if(/^\s*(وقف|استني|اسكت|بس كده|كفايه)\s*$/.test(t)){ sayId++; stopAll(); stopTour(); show('تمام 👌'); hideBubLater(1500); return true; }
   // v1.31: لو الـQR مفتوح، «اقفل/ارجع/خلاص» بتقفله الأول
   { const ov=document.getElementById('qrOv'); if(ov&&ov.classList.contains('open')&&/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|تمام|شكرا)\s*$/.test(t)){ if(SR.hideQR) SR.hideQR(); say('تمام.',{pose:'open'}); return true; } }
+  // v1.33: الشقة 3D من جوه
+  { const I=SR.interior, io=I&&I.isOpen();
+    if(io){
+      if(/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|اطلع|اخرج|رجعني)\s*$/.test(t)||/(اقفل|اطلع من|اخرج من)\s*(ال)?(شقه|3d)/.test(t)){ I.cmd('close'); say('رجعنا لبيانات الشقة.',{pose:'open'}); return true; }
+      if(/من فوق|فوق|البلان|توب/.test(t)){ I.cmd('top'); say('دى الشقة من فوق.',{pose:'open'}); return true; }
+      if(/3d|ثري دي|تلاتي|زاويه|مجسم|من الجنب/.test(t)){ I.cmd('persp'); say('تمام.',{pose:'open'}); return true; }
+      if(/لف|دور حوالين|اتلف/.test(t)){ I.cmd('orbit'); say('بلف حوالين الشقة. قول «وقف اللف» لما تحب.',{pose:'open'}); return true; }
+      if(/وقف اللف/.test(t)){ I.cmd('orbit'); return true; }
+      if(/(وطي|نزل|قصر|شيل)\s*(ال)?حيطان|حيطان (واطيه|قصيره)/.test(t)){ I.cmd('wallsLow'); say('وطّيت الحيطان عشان تشوف أحسن.',{pose:'open'}); return true; }
+      if(/(علي|ارفع|رجع)\s*(ال)?حيطان|حيطان كامله/.test(t)){ I.cmd('wallsHigh'); say('رجّعت الحيطان كاملة.',{pose:'open'}); return true; }
+      if(/(قرب|كبر|زوم)/.test(t)){ I.cmd('in'); show('قرّبت.'); hideBubLater(1200); return true; }
+      if(/(بعد|صغر)/.test(t)){ I.cmd('out'); show('بعّدت.'); hideBubLater(1200); return true; }
+    }
+    if(!io&&I&&uo&&/(ادخل|دخلني|خش|وريني|افتح|شوف)\s*(ال)?(شقه|وحده)?\s*(من جوه|3d|ثري دي|من جوا)|الشقه (3d|من جوه|من جوا)|(^|\s)3d(\s|$)|ثري دي/.test(t)){
+      if(I.has()){ I.open(); say('اتفضل، دى الشقة من جوه بالمقاس الحقيقى. تقدر تقولى «من فوق» أو «لف» أو «وطّى الحيطان».',{pose:'open'}); }
+      else say('الشقة دى لسه ماتجهزتش 3D.',{pose:'open'});
+      return true; }
+  }
   // رجوع / قفل
   if(/^\s*(ارجع|رجوع|اقفل|اقفلها|اقفله|خلاص|رجعني|ارجع ورا)\s*$/.test(t)||/(اقفل|قفل)\s*(الشاشه|الوحده|الشقه|البلان|الصفحه|اللوحه)/.test(t)||/ارجع (للبلان|للشقه|للوحده)/.test(t)){
     if(viewing){ clickId('vBack'); say('رجعنا للشقة.',{pose:'open'}); return true; }
