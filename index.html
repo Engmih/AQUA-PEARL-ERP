@@ -5434,7 +5434,7 @@ window.PLAN_MAP=[{"pdf": "FF", "page": 3, "b": "B06", "m": 2, "ft": "F", "a": 15
 "use strict";
 /* ============ Aqua Pearl ERP — Trust Group ============ */
 /* ====== رقم الإصدار — يُحدَّث من هنا فقط ويظهر فى كل مكان ====== */
-const APP_VER  = 'v62.37';
+const APP_VER  = 'v62.38';
 const APP_BUILD= '2026-12-05';
 window.APP_VER = APP_VER;
 /* v61.19: اكتب الإصدار فورًا — كان مكتوبًا يدويًا فى الـHTML فيومض القديم
@@ -11205,6 +11205,10 @@ function cfSaveEdit(){
   if(!/كامل/.test(newFin)&&oldPkg){
     chg.push('باقة التشطيب <b>'+esc(pkgAr(oldPkg))+'</b> هتتشال — الباقات للوحدات كاملة التشطيب بس');
   }
+  /* v62.38: تغيير عدد الأقساط بيظهر فى التأكيد */
+  if(CE_SCHED&&newMode!=='cash'&&CE_SCHED.length!==(s.schedule||[]).length){
+    chg.push('عدد الأقساط: <b>'+fmtN((s.schedule||[]).length)+'</b> ← <b>'+fmtN(CE_SCHED.length)+'</b>');
+  }
   if(newPrice<=0)  {toast('السعر لا يمكن أن يكون صفرًا','err');return;}
   if(newDown>newPrice+0.5){toast('المقدم أكبر من إجمالي السعر','err');return;}
   if(chg.length){
@@ -11212,7 +11216,8 @@ function cfSaveEdit(){
     /* v62.05: التحذير المالى بيظهر بس لو فيه تغيير مالى فعلًا.
        تغيير التشطيب أو الباقة لوحده مابيمسّش أى فلوس، فما ينفعش
        نخوّف المستخدم من حاجة مش هتحصل. */
-    const money = Math.abs(newPrice-oldPrice)>0.5 || Math.abs(newDown-oldDown)>0.5 || newMode!==oldMode;
+    const money = Math.abs(newPrice-oldPrice)>0.5 || Math.abs(newDown-oldDown)>0.5 || newMode!==oldMode
+      || (CE_SCHED&&newMode!=='cash'&&CE_SCHED.length!==(s.schedule||[]).length);
     confirmBox('تأكيد تعديل بيانات البيع',
       'سيتم تعديل:<br>• '+chg.join('<br>• ')+
       (money
@@ -11253,13 +11258,23 @@ function cfSaveEditApply(newPrice,newDown,newMode){
   }else{
     const pk=$('#cePkg'); if(pk&&pk.value) s.finPkg=pk.value;
   }
-  // schedule edits
+  // schedule edits — v62.38: من نسخة الشغل (ممكن عددها اتغيّر)
+  if(CE_SCHED&&$('#ceBody')){
+    ceReadRows();
+    const lenChanged=CE_SCHED.length!==(s.schedule||[]).length;
+    s.schedule=CE_SCHED.map((i,ix)=>Object.assign({},i,{no:i.no!=null?i.no:ix+1,status:i.status||'مستحق',notes:i.notes||''}));
+    if(lenChanged){   /* علامات بونص/غرامة لأقساط اتشالت */
+      const nos=new Set(s.schedule.map(i=>Number(i.no)));
+      ['bpOffB','bpOffP'].forEach(k=>{ if(Array.isArray(s[k])){ const f=s[k].filter(x=>nos.has(Number(x))); if(f.length!==s[k].length) s[k]=f; } });
+    }
+  }else{
   (s.schedule||[]).forEach((inst,ix)=>{
     const d=$('#ceD'+ix),a=$('#ceA'+ix),n=$('#ceN'+ix);
     if(d&&d.value)inst.due=d.value;
     if(a)inst.amount=Number(a.value)||0;
     if(n)inst.notes=n.value;
   });
+  }
   // payment edits
   paymentsOf(s.id).forEach(p=>{
     const d=$('#cpD'+p.id),m=$('#cpM'+p.id),n=$('#cpN'+p.id);
@@ -13782,6 +13797,7 @@ const AP_GUIDE={
   ['🟢 تعديل الوحدات المتاحة','لو الحفظ اتوقف، بيظهر صندوق جوّه الشاشة بكل الأخطاء، وجنب كل خطأ زرار «↪️ روح للصف» بينزّلك على الصف الغلطان ويلوّنه بالأحمر — حتى لو كان مخفى بفلتر، الفلتر بيتشال لوحده. قبل كده كانت القايمة بتروح لمعاينة الطباعة ولو اتقفلت ما كنتش تعرف الخطأ إيه.'],
   ['🏢 عرض وحدة — صف نظام التشطيب','الصف بقى أربع كروت: الباقة المختارة · سعر متر التشطيب · «سعر متر الوحدة» · قيمة التشطيب. «سعر متر الوحدة» بيتاخد من حقل سعر المتر اللى بتدخله فى «تعديل الوحدات المتاحة»، ولو فاضى بيتحسب لوحده (سعر الوحدة ÷ المساحة). وعشان الأربعة يدخلوا فى سطر واحد: «ج.م» اتشالت من كروت الصف ده، ومعادلة قيمة التشطيب بقت سطر صغير فوق الرقم «150 × 11,000» من غير «م²» ولا علامة «=». ومحتوى كل كارت متوسّط جوّه نفسه والأربعة بنفس الارتفاع. ده ظاهر فى الشاشة والطباعة والـPDF والمعاينة — نفس الشكل فى الأربعة.'],
   ['🏙️ صلاحية الشوروم للموظف','من الإعدادات ← المستخدمين ← ✏️ تعديل الموظف ← علّم «🏙️ الشوروم» فى البوابات المسموحة ← حفظ. الموظف ده هيشوف تاب الشوروم ويقدر يعمل فيه كل حاجة زى المدير: الأسئلة والإجابات، سجل أسئلة العملاء، 🧱 حيطان الشقق، 🏠 أماكن الشقق، 📍 أماكن مستر بيرل، ونشر الوحدات — من غير ما يشوف أى حاجة تانية غير البوابات اللى انت مديهاله. السيستم بيحدّث لستة «موظفين الشوروم» فى السحابة لوحده مع كل حفظ، وقواعد Firebase بتسمح لهم بالكتابة فى الشوروم بس.'],
+  ['🔢 تعديل عدد الأقساط','ملف العميل ← ✏️ تعديل: خانة «عدد الأقساط» بقت رقم تكتبه، وجنبها المدة (كل شهر / شهرين / ٣ / ٦ شهور / سنة) وزرار «🔁 طبّق». الأقساط المدفوعة بالكامل بتفضل زى ما هى، والباقى (السعر − المقدم − المدفوع بالكامل) بيتوزع بالتساوى على العدد الجديد من تاريخ أول قسط مش مدفوع. تقدر تعدّل أى تاريخ أو قيمة بإيدك بعدها، ومفيش حاجة بتتحفظ غير بـ «💾 حفظ التعديلات» (وتغيير العدد بيظهر فى التأكيد). الدفعات والإيصالات مابتتغيرش — المحصّل بيتوزع على الجدول الجديد بالترتيب لوحده. مايقبلش عدد أقل من الأقساط المدفوعة بالكامل.'],
   ['📐 أرضية لكل فراغ (الشوروم)','العميل نفسه جوه «🛋️ افرش» فى الشوروم: تحت «الأرضية» يدوس «🏠 الشقة كلها» ويختار خامة (سيراميك/باركيه/رخام) فتتغير أرضية الشقة كلها — أو يدوس «📐 حدد فراغ» ويدوس على أركان الفراغ على الأرض واحد واحد (النقطة بتلزق فى ركن الحيطة)، ولما يخلص يدوس على أول نقطة أو «✔ تمام»، وبعدين يختار خامة الفراغ ده لوحده. دوس على أى فراغ تانى تختاره وتغيّر خامته، و«🗑️ امسح الفراغ» يشيله. بالصوت: «حدد فراغ» ثم «تمام»، و«خلى الأرضية كلها رخام» بترجّع الشقة كلها خامة واحدة.'],
   ['🛋️ فرش الشقة 3D','جوه «🏠 الشقة 3D» دوس «🛋️ افرش»: بتظهر لستة العفش (الريسبشن، السفرة، النوم، المطبخ، الحمام — ٢٦ قطعة بمقاساتها الحقيقية). دوس على قطعة تتحط جوه الشقة، واسحبها بصباعك لمكانها. دوس على أى قطعة تختارها: ⟲ ⟳ للف ١٥ درجة، ↻ ٩٠ درجة، ألوان القماش أو الخشب والأرجل، 📋 تكرار، 🗑️ مسح. والأرضية: البلان أو سيراميك أو باركيه أو رخام. الحيطان بتوطى لوحدها وانت بتفرش. وبالصوت لمستر بيرل: «افرش الشقة»، «حط كنبة / سرير / سفرة / تلفزيون…»، «حركها يمين / شمال / قدام / ورا» (و«شوية» أو «متر»)، «لفها» أو «لفها شوية»، «خليها لون كحلى»، «كرر»، «امسحها»، «خلى الأرضية باركيه»، «شيل العفش كله»، «خلصت الفرش». الفرش بيفضل محفوظ على نفس الجهاز لما تقفل وتفتح الشقة تانى. اللى جاى: فرش مقترح بضغطة، والفرش يطلع صفحة تالتة فى عرض الـQR.'],
   ['🏠 الشقة 3D من جوه + 🧱 تصحيح الحيطان','فى الشوروم، شاشة أى وحدة فيها زرار «🏠 ادخل الشقة 3D»: الشقة بتتبنى من البلان الأصلى بالمقاس الحقيقى (الحيطان والأرضية)، وتقدر تلفها وتقرّب بصباعك، وزرار «🔝 من فوق» و«🧭 3D» و«🧱 الحيطان» (توطّى الحيطان عشان تشوف أحسن). وبالصوت: «ادخل الشقة من جوه»، «من فوق»، «لف»، «وطّى الحيطان»، «اقفل». الحيطان اتطلعت أوتوماتيك من ملفات الـPDF، ولو فيه بلان محتاج تصحيح: داش بورد الشوروم ← «🧱 حيطان الشقق» ← اختار البلان ← 🖌️ ارسم الحيطة الناقصة (لو وقفت بصباعك ثابت نص ثانية الخط بيتعدل مستقيم، وأفقى أو رأسى لو قريب منهم)، و🟦 «جلسة / بار» بترسم حيطة واطية ارتفاعها ٣٠٪ من الحيطة لجلسات الشبابيك وبارات المطابخ الأمريكانى، أو 🧽 امسح اللى مش حيطة، و📏 المقاس: دوس على أول وآخر حاجة مقاسها معروف (زى عرض أوضة من جدول المقاسات) وقول كام متر ← «👁️ شوف 3D» للمعاينة ← «💾 حفظ ← اللى بعده» (بيروح للسحابة لكل الشاشات ويفتحلك البلان اللى بعده على طول). «↺ الأصل» بيرجّع اللى اتطلع أوتوماتيك. ده المرحلة الأولى من الفرش — اللى جاى: كتالوج العفش وترتيبه بالصوت واللمس.'],
@@ -17575,6 +17591,7 @@ function renderCustomerFileEdit(s,u){
   const fr=(lb,id,val,type)=>`<div class="form-row"><label>${lb}</label><input id="${id}" type="${type||'text'}" value="${esc(val==null?'':val)}"></div>`;
   const target=Number(s.finalPrice||0)-Number(s.down||0);
   const sum=(s.schedule||[]).reduce((a,i)=>a+Number(i.amount||0),0);
+  CE_SCHED=(s.schedule||[]).map(i=>Object.assign({},i));   /* v62.38: نسخة شغل للجدول — مفيش حاجة بتتحفظ غير بـ «حفظ التعديلات» */
   el.innerHTML=`
   <h2 class="screen-title">✏️ تعديل ملف العميل — ${esc(s.customer.name)}</h2>
   <div class="toolbar no-print">
@@ -17616,7 +17633,12 @@ function renderCustomerFileEdit(s,u){
    </div>
    <div class="grid g3">
      ${fld('⏳','المطلوب تقسيطه (السعر − المقدم)','<span id="ceTarget">'+fmtN(target)+'</span>','money')}
-     ${fld('🔢','عدد الأقساط الحالي','<span id="ceCount">'+fmtN((s.schedule||[]).length)+'</span>')}
+     ${s.mode==='inst'?`<div class="form-row"><label>🔢 عدد الأقساط</label>
+       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+         <input id="ceCnt" type="number" min="1" step="1" value="${(s.schedule||[]).length}" style="width:90px">
+         <select id="ceStep" title="المدة بين كل قسط واللى بعده">${[[1,'كل شهر'],[2,'كل شهرين'],[3,'كل ٣ شهور'],[6,'كل ٦ شهور'],[12,'كل سنة']].map(o=>'<option value="'+o[0]+'"'+(o[0]===ceStepGuess(s.schedule)?' selected':'')+'>'+o[1]+'</option>').join('')}</select>
+         <button type="button" class="btn sm aqua no-print" onclick="ceApplyCount()">🔁 طبّق</button>
+       </div></div>`:fld('🔢','عدد الأقساط الحالي','<span id="ceCount">'+fmtN((s.schedule||[]).length)+'</span>')}
      ${fld('💵','المحصل فعليًا حتى الآن',fmtM(collectedOf(s.id)),'money')}
    </div>
    <p class="gray-note">⚠️ تغيير السعر أو المقدم يؤثر على المستحق ومركز العميل ووديعة الاستلام ونصيب الشركاء والزكاة — والدفعات المحصلة فعليًا لا تتغير. راجع الملخص قبل الحفظ.</p>
@@ -17631,11 +17653,8 @@ function renderCustomerFileEdit(s,u){
       <button type="button" class="btn sm aqua" onclick="ceRedistribute()">🔁 إعادة توزيع بالتساوي</button>
       <span class="gray-note">«املأ الكل» تضع نفس الرقم في كل الخانات · «إعادة توزيع» توزّع المطلوب بالتساوي ليضبط الإجمالي.</span>
     </div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>تاريخ الاستحقاق</th><th>القيمة</th><th>ملاحظات</th></tr></thead><tbody>
-    ${(s.schedule||[]).map((i,ix)=>`<tr><td>${i.no}</td>
-      <td><input type="date" id="ceD${ix}" value="${i.due}" style="padding:3px 6px"></td>
-      <td><input type="number" id="ceA${ix}" value="${i.amount}" style="width:120px;padding:3px 6px" oninput="ceCheckSum()"></td>
-      <td><input id="ceN${ix}" value="${esc(i.notes)}" style="width:150px;padding:3px 6px"></td></tr>`).join('')}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>تاريخ الاستحقاق</th><th>القيمة</th><th>ملاحظات</th></tr></thead><tbody id="ceBody">
+    ${ceRowsHTML()}
     </tbody></table></div></div>`:''}
   <div class="card allow-break"><h3>💰 الدفعات المحصلة (التاريخ = تاريخ التحصيل)</h3>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>الإيصال</th><th>النوع</th><th>القيمة</th><th>تاريخ الدفعة</th><th>طريقة الدفع</th><th>ملاحظات</th></tr></thead><tbody>
@@ -17647,6 +17666,62 @@ function renderCustomerFileEdit(s,u){
     <p class="gray-note">قيمة الدفعة نفسها لا تُعدّل حفاظًا على صحة الإيصال — لو القيمة خاطئة احذف الدفعة وسجّلها من جديد.</p>
   </div>
   <div class="toolbar no-print"><button class="btn green" onclick="cfSaveEdit()">💾 حفظ التعديلات</button><button class="btn ghost" onclick="cfExitEdit()">إلغاء</button></div>`;
+}
+/* ---- v62.38: تعديل عدد الأقساط فى وضع التعديل ----
+   CE_SCHED نسخة شغل من الجدول. «طبّق» بيسيب الأقساط المدفوعة بالكامل زى ما هى،
+   ويوزّع الباقى (السعر − المقدم − المدفوع بالكامل) بالتساوى على العدد الجديد،
+   من تاريخ أول قسط مش مدفوع وبالمدة المختارة. الدفعات والإيصالات مابتتلمسش —
+   التوزيع على الأقساط بالترتيب بيتحسب لوحده. الحفظ بـ «حفظ التعديلات» بس. */
+let CE_SCHED=null;
+function ceRowsHTML(){
+  return (CE_SCHED||[]).map((i,ix)=>`<tr><td>${i.no!=null?i.no:ix+1}</td>
+      <td><input type="date" id="ceD${ix}" value="${i.due||''}" style="padding:3px 6px"></td>
+      <td><input type="number" id="ceA${ix}" value="${i.amount}" style="width:120px;padding:3px 6px" oninput="ceCheckSum()"></td>
+      <td><input id="ceN${ix}" value="${esc(i.notes||'')}" style="width:150px;padding:3px 6px"></td></tr>`).join('');
+}
+function ceReadRows(){
+  (CE_SCHED||[]).forEach((inst,ix)=>{
+    const d=$('#ceD'+ix),a=$('#ceA'+ix),n=$('#ceN'+ix);
+    if(d&&d.value)inst.due=d.value;
+    if(a)inst.amount=Number(a.value)||0;
+    if(n)inst.notes=n.value;
+  });
+}
+function ceMonthsBetween(a,b){
+  if(!a||!b)return 0; const A=a.split('-').map(Number),B=b.split('-').map(Number);
+  return (B[0]-A[0])*12+(B[1]-A[1]);
+}
+function ceStepGuess(sch){
+  sch=sch||[]; if(sch.length<2)return 1;
+  const m=ceMonthsBetween(sch[sch.length-2].due,sch[sch.length-1].due);
+  return [1,2,3,6,12].indexOf(m)>=0?m:1;
+}
+function ceApplyCount(){
+  const s=saleById(cfSaleId);if(!s||!CE_SCHED)return;
+  ceReadRows();
+  const n=Math.floor(Number(($('#ceCnt')||{}).value)||0);
+  const step=Number(($('#ceStep')||{}).value)||1;
+  if(n<1){toast('اكتب عدد أقساط صحيح','err');return;}
+  const st=scheduleWithStatus({id:s.id,schedule:CE_SCHED});
+  let paidK=0; while(paidK<st.length&&st[paidK].st==='محصل')paidK++;
+  if(n<paidK){toast('أقل عدد مسموح '+fmtN(paidK)+' — دول أقساط مدفوعة بالكامل','err');return;}
+  const kept=CE_SCHED.slice(0,paidK);
+  const rem=Math.round(ceTargetNow()-kept.reduce((a,i)=>a+Number(i.amount||0),0));
+  const k=n-paidK;
+  if(k===0&&rem>0.5){toast('لسه فيه '+fmtN(rem)+' ج.م مش متقسطين — لازم قسط واحد على الأقل زيادة','err');return;}
+  if(k>0&&rem<=0){toast('مفيش مبلغ باقى يتقسط على أقساط جديدة','err');return;}
+  const old=CE_SCHED[paidK];
+  const first=(old&&old.due)||(kept.length?addMonths(kept[kept.length-1].due,step):addMonths(s.contractDate||todayISO(),step));
+  const base=k?Math.floor(rem/k):0; const fresh=[]; let acc=0;
+  for(let i=0;i<k;i++){
+    const amt=i===k-1?rem-acc:base; acc+=amt;
+    const prev=CE_SCHED[paidK+i]||{};
+    fresh.push(Object.assign({},prev,{due:addMonths(first,i*step),amount:amt,status:'مستحق',notes:prev.notes||''}));
+  }
+  CE_SCHED=kept.concat(fresh).map((i,ix)=>Object.assign(i,{no:ix+1}));
+  const b=$('#ceBody'); if(b)b.innerHTML=ceRowsHTML();
+  ceCheckSum();
+  toast('الجدول بقى '+fmtN(n)+' قسط'+(paidK?' ('+fmtN(paidK)+' مدفوعين زى ما هم)':'')+' — راجعه واضغط «حفظ التعديلات»','ok');
 }
 /* ---- وضع التعديل: تفاعل السعر/المقدم/النظام ---- */
 function ceTargetNow(){
@@ -17663,9 +17738,9 @@ function ceModeChanged(){
 }
 function ceRedistribute(){
   const s=saleById(cfSaleId);if(!s)return;
-  const n=(s.schedule||[]).length;
+  const n=(CE_SCHED||[]).length;
   if(!n){toast('لا يوجد جدول أقساط','err');return;}
-  const first=($('#ceD0')&&$('#ceD0').value)||(s.schedule[0]&&s.schedule[0].due)||todayISO();
+  const first=($('#ceD0')&&$('#ceD0').value)||(CE_SCHED[0]&&CE_SCHED[0].due)||todayISO();
   const fresh=buildSchedule(ceTargetNow(),n,first);
   fresh.forEach((it,ix)=>{const a=$('#ceA'+ix);if(a)a.value=it.amount;});
   ceCheckSum();
@@ -17675,7 +17750,7 @@ function ceFillAllAmounts(){
   const s=saleById(cfSaleId);if(!s)return;
   const el=$('#ceFillAll');
   const v=Number(el&&el.value);
-  const n=(s.schedule||[]).length;
+  const n=(CE_SCHED||[]).length;
   if(!n){toast('لا يوجد جدول أقساط','err');return;}
   if(!v||v<=0){toast('اكتب قيمة القسط أولًا','err');if(el)el.focus();return;}
   let done=0;
@@ -17686,7 +17761,7 @@ function ceFillAllAmounts(){
 function ceCheckSum(){
   const s=saleById(cfSaleId);if(!s)return;
   const target=$('#cePrice')?ceTargetNow():(Number(s.finalPrice||0)-Number(s.down||0));
-  let sum=0;(s.schedule||[]).forEach((i,ix)=>{const a=$('#ceA'+ix);sum+=a?Number(a.value)||0:Number(i.amount)||0;});
+  let sum=0;(CE_SCHED||s.schedule||[]).forEach((i,ix)=>{const a=$('#ceA'+ix);sum+=a?Number(a.value)||0:Number(i.amount)||0;});
   $('#ceSum').textContent='الإجمالي: '+fmtN(sum)+' / المطلوب: '+fmtN(target);
   $('#ceWarn').innerHTML=Math.abs(sum-target)>0.5?'<p class="warn-red">⚠️ إجمالي الجدول لا يساوي (السعر − المقدم)</p>':'';
 }
